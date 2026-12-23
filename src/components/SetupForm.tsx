@@ -53,8 +53,7 @@ export default function SetupForm() {
   };
 
   return (
-    <div className="min-h-dvh flex items-center justify-center px-3 sm:px-6 pt-6 sm:pt-10 pb-28 sm:pb-36 short:pt-4 short:pb-24">
-      <div className="w-full max-w-3xl">
+    <div className="w-full max-w-5xl">
         {/* Hero header */}
         <div className="text-center mb-6 sm:mb-8 short:mb-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-medium mb-3 sm:mb-4 backdrop-blur-md">
@@ -144,7 +143,7 @@ export default function SetupForm() {
             )}
 
             {/* Destination list */}
-            <div className="space-y-2.5 max-h-[380px] sm:max-h-[420px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[380px] sm:max-h-[420px] overflow-y-auto overflow-x-hidden pr-1">
               {destinations.map((dest, index) => {
                 const coords = dest.coordinates || getCoordinates(dest.name, dest.country);
                 const hasValidName = dest.name.trim().length > 0;
@@ -155,21 +154,21 @@ export default function SetupForm() {
                     className="group p-3 rounded-2xl bg-surface border border-border-subtle hover:border-border transition-colors animate-fade-in-up"
                     style={{ animationDelay: `${index * 40}ms` }}
                   >
-                    <div className="flex items-start gap-2">
+                    <div className="flex items-start lg:items-center gap-2.5">
                       {/* Order number */}
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-surface-hover text-text-secondary text-xs font-bold mt-2.5 flex-shrink-0">
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-surface-hover text-text-secondary text-xs font-bold mt-2 lg:mt-0 flex-shrink-0">
                         {index + 1}
                       </span>
 
-                      {/* Inputs */}
-                      <div className="flex-1 grid grid-cols-2 md:grid-cols-[1fr_0.7fr_0.45fr_0.6fr_0.6fr] gap-2 min-w-0">
+                      {/* Inputs — full width with zero horizontal overflow */}
+                      <div className="flex-1 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_108px_132px_minmax(0,1.1fr)] gap-2 min-w-0">
                         <input
                           type="text"
                           aria-label={`Destination ${index + 1} city or park`}
                           value={dest.name}
                           onChange={(e) => handleNameChange(dest.id, e.target.value, dest.country)}
                           placeholder="City, Island, or Park (e.g. Manila)"
-                          className="col-span-2 md:col-span-1 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
+                          className="col-span-2 lg:col-span-1 w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
                         <input
                           type="text"
@@ -177,9 +176,9 @@ export default function SetupForm() {
                           value={dest.country}
                           onChange={(e) => handleCountryChange(dest.id, e.target.value, dest.name)}
                           placeholder="Country"
-                          className="min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
+                          className="w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 min-w-0">
                           <input
                             type="number"
                             aria-label={`Destination ${index + 1} days`}
@@ -187,15 +186,15 @@ export default function SetupForm() {
                             onChange={(e) => updateDestination(dest.id, { days: Math.max(1, parseInt(e.target.value) || 1) })}
                             min={1}
                             max={30}
-                            className="w-full min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm"
+                            className="w-full min-w-[54px] min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm text-center"
                           />
-                          <span className="text-text-tertiary text-[11px] whitespace-nowrap">days</span>
+                          <span className="text-text-tertiary text-xs whitespace-nowrap flex-shrink-0">days</span>
                         </div>
                         <select
                           aria-label={`Destination ${index + 1} travel mode`}
                           value={dest.travelMode}
                           onChange={(e) => updateDestination(dest.id, { travelMode: e.target.value as 'flight' | 'drive' | 'train' | 'ferry' })}
-                          className="min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm appearance-none cursor-pointer"
+                          className="w-full min-w-0 min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm appearance-none cursor-pointer"
                         >
                           <option value="flight">✈️ Flight</option>
                           <option value="drive">🚗 Drive</option>
@@ -208,12 +207,12 @@ export default function SetupForm() {
                           value={dest.flightDuration || ''}
                           onChange={(e) => updateDestination(dest.id, { flightDuration: e.target.value })}
                           placeholder="Duration (e.g. 1h 15m)"
-                          className="col-span-2 md:col-span-1 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
+                          className="col-span-2 lg:col-span-1 w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
                       </div>
 
                       {/* Touch & keyboard accessible reorder/delete actions */}
-                      <div className="flex flex-col gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex-shrink-0">
+                      <div className="flex flex-col lg:flex-row gap-1 opacity-100 lg:opacity-70 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 transition-opacity flex-shrink-0">
                         <button
                           type="button"
                           onClick={() => moveDestination(dest.id, 'up')}
@@ -318,6 +317,5 @@ export default function SetupForm() {
           </div>
         </div>
       </div>
-    </div>
   );
 }

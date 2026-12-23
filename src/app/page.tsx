@@ -157,19 +157,17 @@ function TripApp() {
 
       {/* Setup form with Animated Destination Backdrop — Smooth cross-fade and scale */}
       <div
-        className={`absolute inset-0 overflow-y-auto overflow-x-hidden bg-[#040811] transition-all duration-700 ease-in-out ${
+        className={`absolute inset-0 overflow-hidden bg-[#040811] transition-all duration-700 ease-in-out ${
           showSetup
             ? 'opacity-100 scale-100 pointer-events-auto z-40'
             : 'opacity-0 scale-95 pointer-events-none -z-10'
         }`}
       >
-        {/* Animated collection of travel destinations as backdrop */}
-        {showSetup && <AnimatedDestinationBackdrop />}
-
-        {/* Setup Form Container */}
-        <div className="relative z-10">
-          <SetupForm />
-        </div>
+        {showSetup && (
+          <AnimatedDestinationBackdrop>
+            <SetupForm />
+          </AnimatedDestinationBackdrop>
+        )}
       </div>
 
       {/* Export & Email Curated Schedule Modal */}
