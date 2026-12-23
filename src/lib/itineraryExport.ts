@@ -849,18 +849,19 @@ export function buildGmailComposeUrl(
   const encodedNotice = encodeURIComponent(notice);
   const available = Math.max(0, maxUrlLength - base.length - encodedNotice.length);
 
+  const chars = Array.from(plainTextBody);
   let low = 0;
-  let high = plainTextBody.length;
+  let high = chars.length;
   while (low < high) {
     const mid = Math.ceil((low + high) / 2);
-    if (encodeURIComponent(plainTextBody.slice(0, mid)).length <= available) {
+    if (encodeURIComponent(chars.slice(0, mid).join('')).length <= available) {
       low = mid;
     } else {
       high = mid - 1;
     }
   }
 
-  return `${base}${encodeURIComponent(plainTextBody.slice(0, low))}${encodedNotice}`;
+  return `${base}${encodeURIComponent(chars.slice(0, low).join('').trimEnd())}${encodedNotice}`;
 }
 
 /**
@@ -885,19 +886,20 @@ export function buildMailtoUrl(
   const encodedNotice = encodeURIComponent(notice);
   const budget = Math.max(120, maxUrlLength - base.length - encodedNotice.length);
 
-  // Binary search the longest prefix of plainTextBody whose URI encoding fits in budget
+  // Binary search the longest Unicode-safe prefix whose URI encoding fits in budget
+  const chars = Array.from(plainTextBody);
   let lo = 0;
-  let hi = plainTextBody.length;
+  let hi = chars.length;
   while (lo < hi) {
     const mid = Math.ceil((lo + hi) / 2);
-    if (encodeURIComponent(plainTextBody.slice(0, mid)).length <= budget) {
+    if (encodeURIComponent(chars.slice(0, mid).join('')).length <= budget) {
       lo = mid;
     } else {
       hi = mid - 1;
     }
   }
 
-  const truncated = plainTextBody.slice(0, lo).trimEnd();
+  const truncated = chars.slice(0, lo).join('').trimEnd();
   return `${base}${encodeURIComponent(truncated)}${encodedNotice}`;
 }
 
