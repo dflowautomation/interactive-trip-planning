@@ -737,53 +737,26 @@ export function estimateTravelDuration(
   };
 }
 
-const TIMEZONE_FALLBACK_ORIGINS: Record<string, { label: string; coordinates: Coordinates }> = {
-  'Asia/Manila': { label: 'Manila', coordinates: { lat: 14.5995, lng: 120.9842 } },
-  'Asia/Tokyo': { label: 'Tokyo', coordinates: { lat: 35.6762, lng: 139.6503 } },
-  'Asia/Seoul': { label: 'Seoul', coordinates: { lat: 37.5665, lng: 126.978 } },
-  'Asia/Singapore': { label: 'Singapore', coordinates: { lat: 1.3521, lng: 103.8198 } },
-  'Asia/Hong_Kong': { label: 'Hong Kong', coordinates: { lat: 22.3193, lng: 114.1694 } },
-  'Asia/Bangkok': { label: 'Bangkok', coordinates: { lat: 13.7563, lng: 100.5018 } },
-  'Asia/Taipei': { label: 'Taipei', coordinates: { lat: 25.033, lng: 121.5654 } },
-  'Asia/Jakarta': { label: 'Jakarta', coordinates: { lat: -6.2088, lng: 106.8456 } },
-  'Asia/Kuala_Lumpur': { label: 'Kuala Lumpur', coordinates: { lat: 3.139, lng: 101.6869 } },
-  'Asia/Dubai': { label: 'Dubai', coordinates: { lat: 25.2048, lng: 55.2708 } },
-  'Europe/London': { label: 'London', coordinates: { lat: 51.5074, lng: -0.1278 } },
-  'Europe/Paris': { label: 'Paris', coordinates: { lat: 48.8566, lng: 2.3522 } },
-  'Europe/Berlin': { label: 'Berlin', coordinates: { lat: 52.52, lng: 13.405 } },
-  'Europe/Rome': { label: 'Rome', coordinates: { lat: 41.9028, lng: 12.4964 } },
-  'Europe/Madrid': { label: 'Madrid', coordinates: { lat: 40.4168, lng: -3.7038 } },
-  'America/New_York': { label: 'New York', coordinates: { lat: 40.7128, lng: -74.006 } },
-  'America/Los_Angeles': { label: 'Los Angeles', coordinates: { lat: 34.0522, lng: -118.2437 } },
-  'America/Chicago': { label: 'Chicago', coordinates: { lat: 41.8781, lng: -87.6298 } },
-  'America/Toronto': { label: 'Toronto', coordinates: { lat: 43.6532, lng: -79.3832 } },
-  'Australia/Sydney': { label: 'Sydney', coordinates: { lat: -33.8688, lng: 151.2093 } },
-  'Pacific/Auckland': { label: 'Auckland', coordinates: { lat: -36.8485, lng: 174.7633 } },
-};
-
 /**
- * Instant, zero-permission approximate origin inferred from the browser's IANA timezone.
+ * Find the nearest known destination in our catalog within a maximum distance (km).
+ * Useful for labeling raw GPS coordinates with a human-readable city name.
  */
-export function getApproximateOriginFromTimezone(): { label: string; coordinates: Coordinates } | null {
-  try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz && TIMEZONE_FALLBACK_ORIGINS[tz]) {
-      return TIMEZONE_FALLBACK_ORIGINS[tz];
+export function findNearestKnownDestination(
+  coords: Coordinates,
+  maxDistanceKm = 120
+): DestinationSuggestion | null {
+  let closest: DestinationSuggestion | null = null;
+  let minDist = Infinity;
+
+  for (const item of DESTINATION_CATALOG) {
+    const dist = calculateDistanceKm(coords, item.coordinates);
+    if (dist < minDist) {
+      minDist = dist;
+      closest = item;
     }
-    // Try matching the city part of the IANA timezone (e.g. "Europe/Amsterdam" -> "amsterdam")
-    if (tz && tz.includes('/')) {
-      const cityPart = tz.split('/').pop()?.replace(/_/g, ' ').toLowerCase() || '';
-      if (WORLD_DESTINATIONS[cityPart]) {
-        return {
-          label: formatDestinationName(cityPart),
-          coordinates: WORLD_DESTINATIONS[cityPart],
-        };
-      }
-    }
-  } catch {
-    // Ignore Intl errors
   }
-  return null;
+
+  return closest && minDist <= maxDistanceKm ? closest : null;
 }
 
 export const POPULAR_DESTINATIONS = [

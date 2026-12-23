@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTripContext } from '@/context/TripContext';
 import {
   Plus, Trash2, ChevronUp, ChevronDown,
-  MapPin, Globe, Sparkles, ArrowRight, Palmtree, Compass, LocateFixed
+  MapPin, Globe, Sparkles, ArrowRight, Palmtree, Compass, LocateFixed, X
 } from 'lucide-react';
 import {
   getCoordinates,
@@ -13,10 +13,18 @@ import {
   searchCountries,
   searchDestinations,
   estimateTravelDuration,
-  getApproximateOriginFromTimezone,
+  findNearestKnownDestination,
 } from '@/lib/geocoding';
 import { Coordinates } from '@/types';
 import PredictiveInput from '@/components/PredictiveInput';
+
+const ORIGIN_STORAGE_KEY = 'tripbutler_user_origin_v1';
+
+interface UserOriginState {
+  label: string;
+  coordinates: Coordinates;
+  source: 'gps' | 'ip' | 'manual';
+}
 
 export default function SetupForm() {
   const {
@@ -26,75 +34,179 @@ export default function SetupForm() {
     loadSample, loadPhilippinesSample, totalDays, showSetup,
   } = useTripContext();
 
-  const [userOrigin, setUserOrigin] = useState<{
-    label: string;
-    coordinates: Coordinates;
-    source: 'gps' | 'timezone';
-  } | null>(null);
+  const [userOrigin, setUserOrigin] = useState<UserOriginState | null>(null);
   const [locating, setLocating] = useState(false);
+  const [originPickerOpen, setOriginPickerOpen] = useState(false);
+  const [originQuery, setOriginQuery] = useState('');
+  const originPickerRef = useRef<HTMLDivElement>(null);
 
-  const requestUserLocation = useCallback(() => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      const approx = getApproximateOriginFromTimezone();
-      if (approx) {
-        setUserOrigin({ ...approx, source: 'timezone' });
+  const fetchIpOrigin = useCallback(async (): Promise<UserOriginState | null> => {
+    try {
+      const res = await fetch('/api/locate', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const data = (await res.json()) as {
+        city?: string;
+        country?: string;
+        lat?: number;
+        lng?: number;
+      };
+      if (typeof data.lat === 'number' && typeof data.lng === 'number') {
+        const label = data.city
+          ? data.country
+            ? `${data.city}, ${data.country}`
+            : data.city
+          : 'Your Location';
+        return {
+          label,
+          coordinates: { lat: data.lat, lng: data.lng },
+          source: 'ip',
+        };
       }
-      return;
+    } catch {
+      // Ignore network failure
     }
+    return null;
+  }, []);
 
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserOrigin({
-          label: 'Your Location',
-          coordinates: {
-            lat: +pos.coords.latitude.toFixed(4),
-            lng: +pos.coords.longitude.toFixed(4),
-          },
-          source: 'gps',
-        });
-        setLocating(false);
-      },
-      () => {
-        // Fallback to timezone approximate origin if GPS is denied or unavailable
-        const approx = getApproximateOriginFromTimezone();
-        if (approx) {
-          setUserOrigin({ ...approx, source: 'timezone' });
+  const detectCurrentLocation = useCallback(
+    (preferGps = true) => {
+      setLocating(true);
+
+      const fallbackToIp = async () => {
+        const ipOrigin = await fetchIpOrigin();
+        if (ipOrigin) {
+          setUserOrigin(ipOrigin);
         }
         setLocating(false);
-      },
-      { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
-    );
-  }, []);
+      };
 
-  // Initialize with timezone approximation immediately, then refine via browser Geolocation
-  useEffect(() => {
-    const approx = getApproximateOriginFromTimezone();
-    if (approx) {
-      // Schedule via microtask to avoid synchronous setState-in-effect lint warning
-      queueMicrotask(() => {
-        setUserOrigin((prev) => prev ?? { ...approx, source: 'timezone' });
-      });
-    }
-    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      if (!preferGps || typeof navigator === 'undefined' || !navigator.geolocation) {
+        void fallbackToIp();
+        return;
+      }
+
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          const coords: Coordinates = {
+            lat: +pos.coords.latitude.toFixed(4),
+            lng: +pos.coords.longitude.toFixed(4),
+          };
+          const nearest = findNearestKnownDestination(coords, 120);
+          const label = nearest
+            ? nearest.country
+              ? `${nearest.name}, ${nearest.country}`
+              : nearest.name
+            : 'Your Location';
           setUserOrigin({
-            label: 'Your Location',
-            coordinates: {
-              lat: +pos.coords.latitude.toFixed(4),
-              lng: +pos.coords.longitude.toFixed(4),
-            },
+            label,
+            coordinates: coords,
             source: 'gps',
           });
+          setLocating(false);
         },
         () => {
-          // Keep timezone approximation silently
+          // If GPS is unavailable or denied, fall back to accurate IP geolocation
+          void fallbackToIp();
         },
-        { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
       );
+    },
+    [fetchIpOrigin]
+  );
+
+  // Close origin picker when clicking outside
+  useEffect(() => {
+    if (!originPickerOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (originPickerRef.current && !originPickerRef.current.contains(e.target as Node)) {
+        setOriginPickerOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [originPickerOpen]);
+
+  // On mount: load user's saved manual origin if set; otherwise detect via GPS -> IP geolocation
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(ORIGIN_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as UserOriginState;
+        if (parsed?.label && parsed?.coordinates) {
+          queueMicrotask(() => setUserOrigin(parsed));
+          return;
+        }
+      }
+    } catch {
+      // Ignore storage errors
     }
-  }, []);
+
+    let cancelled = false;
+    const runInitialDetect = async () => {
+      // Start IP geolocation immediately so desktop users get accurate city quickly
+      const ipPromise = fetchIpOrigin();
+
+      if (typeof navigator !== 'undefined' && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (cancelled) return;
+            const coords: Coordinates = {
+              lat: +pos.coords.latitude.toFixed(4),
+              lng: +pos.coords.longitude.toFixed(4),
+            };
+            const nearest = findNearestKnownDestination(coords, 120);
+            const label = nearest
+              ? nearest.country
+                ? `${nearest.name}, ${nearest.country}`
+                : nearest.name
+              : 'Your Location';
+            setUserOrigin({ label, coordinates: coords, source: 'gps' });
+          },
+          async () => {
+            const ipOrigin = await ipPromise;
+            if (!cancelled && ipOrigin) {
+              setUserOrigin((prev) => prev ?? ipOrigin);
+            }
+          },
+          { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
+        );
+      }
+
+      const ipOrigin = await ipPromise;
+      if (!cancelled && ipOrigin) {
+        setUserOrigin((prev) => prev ?? ipOrigin);
+      }
+    };
+
+    void runInitialDetect();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchIpOrigin]);
+
+  const handleSelectManualOrigin = (placeName: string, country?: string) => {
+    const coords = getCoordinates(placeName, country);
+    const label = country ? `${placeName}, ${country}` : placeName;
+    const nextOrigin: UserOriginState = { label, coordinates: coords, source: 'manual' };
+    setUserOrigin(nextOrigin);
+    setOriginQuery('');
+    setOriginPickerOpen(false);
+    try {
+      window.localStorage.setItem(ORIGIN_STORAGE_KEY, JSON.stringify(nextOrigin));
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleResetToAutoLocation = () => {
+    try {
+      window.localStorage.removeItem(ORIGIN_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setOriginPickerOpen(false);
+    detectCurrentLocation(true);
+  };
 
   if (!showSetup) return null;
 
@@ -263,22 +375,65 @@ export default function SetupForm() {
                     </span>
                   )}
                 </h2>
-                <button
-                  type="button"
-                  onClick={requestUserLocation}
-                  disabled={locating}
-                  title="Detect your current location to estimate travel time to Stop 1"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-hover border border-border-subtle text-[11px] text-text-secondary hover:text-accent transition-colors cursor-pointer"
-                >
-                  <LocateFixed size={12} className={locating ? 'animate-spin text-accent' : 'text-accent'} aria-hidden="true" />
-                  <span>
-                    {locating
-                      ? 'Locating...'
-                      : userOrigin
-                        ? `From: ${userOrigin.label}${userOrigin.source === 'timezone' ? ' (approx)' : ''}`
-                        : 'Use My Location'}
-                  </span>
-                </button>
+                <div ref={originPickerRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setOriginPickerOpen((open) => !open)}
+                    title="Change or re-detect your starting location for Stop 1 travel time"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-hover border border-border-subtle text-[11px] text-text-secondary hover:text-accent transition-colors cursor-pointer"
+                  >
+                    <LocateFixed size={12} className={locating ? 'animate-spin text-accent' : 'text-accent'} aria-hidden="true" />
+                    <span>
+                      {locating
+                        ? 'Locating...'
+                        : userOrigin
+                          ? `From: ${userOrigin.label}`
+                          : 'Set Starting Location'}
+                    </span>
+                  </button>
+
+                  {originPickerOpen && (
+                    <div className="absolute left-0 mt-1.5 w-72 glass-strong rounded-xl border border-border shadow-2xl p-3 z-50 animate-fade-in">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+                          Starting Location
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setOriginPickerOpen(false)}
+                          aria-label="Close starting location picker"
+                          className="w-6 h-6 rounded-md flex items-center justify-center text-text-tertiary hover:text-text-primary hover:bg-surface-hover cursor-pointer"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+
+                      <PredictiveInput
+                        ariaLabel="Set starting city"
+                        value={originQuery}
+                        onChange={setOriginQuery}
+                        onSelect={(opt) => handleSelectManualOrigin(opt.value, opt.sublabel)}
+                        options={searchDestinations(originQuery, undefined, 6).map((item) => ({
+                          value: item.name,
+                          label: item.name,
+                          sublabel: item.country,
+                        }))}
+                        iconType="place"
+                        placeholder="Type your city (e.g. Manila)..."
+                        className="w-full min-h-[38px] px-3 py-1.5 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/60 text-xs"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={handleResetToAutoLocation}
+                        className="w-full mt-2 min-h-[34px] px-2.5 py-1.5 rounded-lg bg-accent/15 hover:bg-accent/25 border border-accent/35 text-accent text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <LocateFixed size={13} aria-hidden="true" />
+                        <span>Auto-Detect My Location</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
