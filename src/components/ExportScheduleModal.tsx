@@ -51,9 +51,10 @@ export interface ExportScheduleModalProps {
 
 interface EmailApiResponse {
   delivered?: boolean;
-  mode?: 'resend' | 'mailto_fallback';
+  mode?: 'resend' | 'gmail_compose';
+  senderEmail?: string;
   message?: string;
-  mailtoUrl?: string;
+  gmailUrl?: string;
   subject?: string;
   plainText?: string;
   error?: string;
@@ -564,6 +565,13 @@ function ExportScheduleModalContent({
               ) : (
                 /* Send to Email Panel */
                 <div role="tabpanel" aria-label="Send schedule to email" className="space-y-4">
+                  <div className="rounded-xl bg-surface border border-border-subtle px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+                    <span className="text-text-secondary">Sender Gmail:</span>
+                    <span className="font-mono font-semibold text-accent truncate">
+                      donatello0214@gmail.com
+                    </span>
+                  </div>
+
                   <form onSubmit={handleSendEmail} className="space-y-3.5" noValidate>
                     <div>
                       <label
@@ -651,17 +659,17 @@ function ExportScheduleModalContent({
                     </div>
                   )}
 
-                  {/* Graceful Mailto Fallback Card */}
+                  {/* Gmail Compose Card (never opens Outlook) */}
                   {emailResult && !emailResult.delivered && (
                     <div
                       role="status"
-                      className="rounded-xl bg-surface/90 border border-accent-warm/40 p-4 space-y-3"
+                      className="rounded-xl bg-surface/90 border border-accent/40 p-4 space-y-3"
                     >
                       <div className="flex items-start gap-2.5">
-                        <Mail size={18} className="text-accent-warm flex-shrink-0 mt-0.5" />
+                        <Mail size={18} className="text-accent flex-shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <p className="text-xs font-semibold text-text-primary">
-                            Ready to send with your Email App
+                            Send with Gmail ({emailResult.senderEmail || 'donatello0214@gmail.com'})
                           </p>
                           <p className="text-xs text-text-secondary leading-relaxed">
                             {emailResult.message}
@@ -670,13 +678,15 @@ function ExportScheduleModalContent({
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        {emailResult.mailtoUrl && (
+                        {emailResult.gmailUrl && (
                           <a
-                            href={emailResult.mailtoUrl}
-                            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-accent-warm/20 hover:bg-accent-warm/30 border border-accent-warm/40 text-accent-warm font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                            href={emailResult.gmailUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
                           >
                             <ExternalLink size={14} />
-                            <span>Open in Email App</span>
+                            <span>Open in Gmail</span>
                           </a>
                         )}
                         <button

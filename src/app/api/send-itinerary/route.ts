@@ -1,6 +1,7 @@
 import {
-  buildMailtoUrl,
+  buildGmailComposeUrl,
   CuratedSchedulePayload,
+  DEFAULT_SENDER_GMAIL,
   ExportScope,
   generateHtmlEmail,
   generatePlainTextEmail,
@@ -90,21 +91,23 @@ export async function POST(request: Request) {
 
   const { subject, text } = generatePlainTextEmail(payload);
   const { html } = generateHtmlEmail(payload);
-  const mailtoUrl = buildMailtoUrl(recipientEmail, subject, text);
+  const senderEmail =
+    process.env.GMAIL_SENDER_EMAIL?.trim() || DEFAULT_SENDER_GMAIL;
+  const gmailUrl = buildGmailComposeUrl(recipientEmail, subject, text, senderEmail);
 
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   const fromAddress =
     process.env.RESEND_FROM_EMAIL?.trim() ||
-    'Trip Planner <onboarding@resend.dev>';
+    `Trip Planner <${senderEmail}>`;
 
   if (!resendApiKey) {
     return Response.json(
       {
         delivered: false,
-        mode: 'mailto_fallback',
-        message:
-          'Direct email sending is not configured on this server. Open your email app or copy the formatted schedule below.',
-        mailtoUrl,
+        mode: 'gmail_compose',
+        senderEmail,
+        message: `Ready to send via Gmail (${senderEmail}) to ${recipientEmail}. Click "Open in Gmail" below to send without launching Outlook.`,
+        gmailUrl,
         subject,
         plainText: text,
       },
@@ -121,6 +124,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         from: fromAddress,
+        reply_to: senderEmail,
         to: [recipientEmail],
         subject,
         html,
@@ -134,21 +138,22 @@ export async function POST(request: Request) {
         {
           delivered: true,
           mode: 'resend',
+          senderEmail,
           id: data.id,
-          message: `Your curated schedule has been emailed to ${recipientEmail}.`,
+          message: `Your curated schedule has been emailed from ${senderEmail} to ${recipientEmail}.`,
         },
         { status: 200 }
       );
     }
 
-    // Graceful fallback if Resend rejects (e.g. unverified domain or invalid key)
+    // Graceful fallback to Gmail compose if Resend rejects
     return Response.json(
       {
         delivered: false,
-        mode: 'mailto_fallback',
-        message:
-          'Email service could not deliver directly right now. Use your email app or copy the formatted itinerary below.',
-        mailtoUrl,
+        mode: 'gmail_compose',
+        senderEmail,
+        message: `Open Gmail (${senderEmail}) below to send your formatted itinerary directly to ${recipientEmail}.`,
+        gmailUrl,
         subject,
         plainText: text,
       },
@@ -158,10 +163,10 @@ export async function POST(request: Request) {
     return Response.json(
       {
         delivered: false,
-        mode: 'mailto_fallback',
-        message:
-          'Could not reach the email service. Use your email app or copy the formatted itinerary below.',
-        mailtoUrl,
+        mode: 'gmail_compose',
+        senderEmail,
+        message: `Open Gmail (${senderEmail}) below to send your formatted itinerary directly to ${recipientEmail}.`,
+        gmailUrl,
         subject,
         plainText: text,
       },

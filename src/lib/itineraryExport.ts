@@ -674,6 +674,50 @@ export function generateHtmlEmail(payload: CuratedSchedulePayload): {
   return { subject, html };
 }
 
+export const DEFAULT_SENDER_GMAIL = 'donatello0214@gmail.com';
+
+/**
+ * Builds a Gmail compose URL targeting the configured sender Gmail account
+ * (opens Gmail directly instead of triggering Outlook / default OS mailto handlers).
+ */
+export function buildGmailComposeUrl(
+  recipientEmail: string,
+  subject: string,
+  plainTextBody: string,
+  senderAccount = DEFAULT_SENDER_GMAIL,
+  maxUrlLength = 7500
+): string {
+  const base =
+    `https://mail.google.com/mail/?view=cm&fs=1` +
+    `&authuser=${encodeURIComponent(senderAccount.trim())}` +
+    `&to=${encodeURIComponent(recipientEmail.trim())}` +
+    `&su=${encodeURIComponent(subject)}` +
+    `&body=`;
+
+  const encodedFull = encodeURIComponent(plainTextBody);
+  if (base.length + encodedFull.length <= maxUrlLength) {
+    return `${base}${encodedFull}`;
+  }
+
+  const notice =
+    '\n\n[Schedule shortened to fit Gmail link limits — copy the full itinerary from the app.]';
+  const encodedNotice = encodeURIComponent(notice);
+  const available = Math.max(0, maxUrlLength - base.length - encodedNotice.length);
+
+  let low = 0;
+  let high = plainTextBody.length;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (encodeURIComponent(plainTextBody.slice(0, mid)).length <= available) {
+      low = mid;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return `${base}${encodeURIComponent(plainTextBody.slice(0, low))}${encodedNotice}`;
+}
+
 /**
  * Builds a safe mailto: URL, truncating the body gracefully if the encoded URL
  * would exceed common OS/client URL length limits (~1850 chars).
