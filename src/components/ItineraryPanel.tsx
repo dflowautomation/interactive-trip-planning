@@ -33,7 +33,7 @@ function BookingLinkButton({ link }: { link: BookingLink }) {
     hotel: 'border-purple-500/35 text-purple-300 hover:bg-purple-500/15',
     car: 'border-orange-500/35 text-orange-300 hover:bg-orange-500/15',
     ticket: 'border-green-500/35 text-green-300 hover:bg-green-500/15',
-    park: 'border-emerald-500/35 text-emerald-300 hover:bg-emerald-500/15',
+    park: 'border-accent/40 text-accent hover:bg-accent/15',
     map: 'border-cyan-500/35 text-cyan-300 hover:bg-cyan-500/15',
     restaurant: 'border-red-500/35 text-red-300 hover:bg-red-500/15',
   };
@@ -63,7 +63,7 @@ function ActivityLinkBadge({ link }: { link: ActivityLink }) {
       title={`Open ${link.label}`}
     >
       {link.type === 'hotel' && (
-        <Building2 size={11} className="text-emerald-400 flex-shrink-0 group-hover:scale-110 transition-transform" />
+        <Building2 size={11} className="text-accent flex-shrink-0 group-hover:scale-110 transition-transform" />
       )}
       {link.type === 'photo' && (
         <ImageIcon size={11} className="text-amber-400 flex-shrink-0 group-hover:scale-110 transition-transform" />
@@ -129,7 +129,7 @@ function LegCard({ leg, isActive }: { leg: TripLeg; isActive: boolean }) {
         <div className="flex items-start justify-between gap-2 mb-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className={`flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold flex-shrink-0 ${
-              isActive ? 'bg-accent text-background' : 'bg-surface-hover text-text-secondary'
+              isActive ? 'bg-accent text-on-accent' : 'bg-surface-hover text-text-secondary'
             }`}>
               {leg.legNumber}
             </span>
@@ -258,7 +258,7 @@ function LegCard({ leg, isActive }: { leg: TripLeg; isActive: boolean }) {
                                       title={picked ? 'Picked for export (click to unpick)' : 'Pick for curated schedule'}
                                       className={`mt-0.5 w-6 h-6 rounded-md border flex items-center justify-center flex-shrink-0 transition-all cursor-pointer ${
                                         picked
-                                          ? 'bg-accent border-accent text-background shadow-sm'
+                                          ? 'bg-accent border-accent text-on-accent shadow-sm'
                                           : 'border-border hover:border-accent/60 bg-background/70 text-transparent hover:text-accent/50'
                                       }`}
                                     >
@@ -288,7 +288,7 @@ function LegCard({ leg, isActive }: { leg: TripLeg; isActive: boolean }) {
                                     <div className="pt-1.5 border-t border-border-subtle/40">
                                       <div className="text-[10px] uppercase font-bold tracking-wider text-text-tertiary mb-1.5 flex items-center gap-1">
                                         {activity.title.toLowerCase().includes('check-in') || activity.title.toLowerCase().includes('arrive') ? (
-                                          <span className="text-emerald-400">🏨 Accommodations & Photos ({activity.links.length})</span>
+                                          <span className="text-accent">🏨 Accommodations &amp; Photos ({activity.links.length})</span>
                                         ) : (
                                           <span>Links & Photos ({activity.links.length})</span>
                                         )}
@@ -412,7 +412,7 @@ export default function ItineraryPanel({ onOpenExport, onCloseMobile }: Itinerar
             <button
               type="button"
               onClick={() => onOpenExport('download')}
-              className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-gradient-to-r from-accent to-accent-hover text-background font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-accent/15 hover:shadow-accent/30 active:scale-[0.98] transition-all cursor-pointer"
+              className="flex-1 min-h-[42px] px-3 py-2 rounded-xl bg-gradient-to-r from-accent to-accent-hover text-on-accent font-bold text-xs flex items-center justify-center gap-1.5 shadow-md shadow-accent/15 hover:shadow-accent/30 active:scale-[0.98] transition-all cursor-pointer"
             >
               <Download size={14} aria-hidden="true" />
               <span>{pickedCount > 0 ? `Export (${pickedCount})` : 'Export Schedule'}</span>

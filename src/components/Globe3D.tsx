@@ -661,26 +661,26 @@ export default function Globe3D() {
 
       {/* Top Left: Google Earth Brand & Day Counter */}
       <div className="absolute top-3 left-3 sm:top-5 sm:left-5 z-10 flex items-center gap-2.5 max-w-[calc(100%-8.5rem)] sm:max-w-none">
-        <div className="glass-strong rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 short:px-3 short:py-1.5 border border-white/10 shadow-2xl flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-          <div className="w-8 h-8 sm:w-10 sm:h-10 short:w-8 short:h-8 rounded-xl bg-gradient-to-tr from-sky-600 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 flex-shrink-0">
+        <div className="glass-strong rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 short:px-3 short:py-1.5 border border-border shadow-2xl flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 short:w-8 short:h-8 rounded-xl bg-gradient-to-tr from-sky-600 to-emerald-500 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 flex-shrink-0">
             <GlobeIcon size={18} className="sm:w-[22px] sm:h-[22px]" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider text-sky-400 truncate short:hidden">
+            <div className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider text-accent truncate short:hidden">
               TheTripButler 3D Earth
             </div>
-            <div className="text-base sm:text-xl short:text-sm font-bold text-white flex items-baseline gap-1.5 whitespace-nowrap">
+            <div className="text-base sm:text-xl short:text-sm font-bold text-text-primary flex items-baseline gap-1.5 whitespace-nowrap">
               <span>Day {currentDay}</span>
-              <span className="text-xs font-normal text-slate-300">/ {totalDays}</span>
+              <span className="text-xs font-normal text-text-secondary">/ {totalDays}</span>
             </div>
           </div>
         </div>
 
         {activeLeg && (
-          <div className="glass rounded-xl px-3.5 py-2 border border-white/10 text-xs hidden lg:flex short:hidden items-center gap-2 text-slate-200">
-            <MapPin size={14} className="text-emerald-400 flex-shrink-0" aria-hidden="true" />
-            <span className="font-semibold text-white">{activeLeg.destination.name}</span>
-            <span className="text-slate-300">({activeLeg.destination.country})</span>
+          <div className="glass-strong rounded-xl px-3.5 py-2 border border-border text-xs hidden lg:flex short:hidden items-center gap-2 text-text-secondary shadow-lg">
+            <MapPin size={14} className="text-accent flex-shrink-0" aria-hidden="true" />
+            <span className="font-semibold text-text-primary">{activeLeg.destination.name}</span>
+            <span className="text-text-tertiary">({activeLeg.destination.country})</span>
           </div>
         )}
       </div>
@@ -688,15 +688,15 @@ export default function Globe3D() {
       {/* Top Center: City View Active Indicator & Quick Switch */}
       {isCityView && activeLeg && (
         <div className="absolute top-3 sm:top-5 left-1/2 -translate-x-1/2 z-10 animate-fade-in hidden sm:block">
-          <div className="glass-strong rounded-full px-4 py-2 border border-sky-400/50 shadow-2xl flex items-center gap-3 text-xs">
-            <div className="flex items-center gap-1.5 text-sky-400 font-semibold">
+          <div className="glass-strong rounded-full px-4 py-2 border border-accent/50 shadow-2xl flex items-center gap-3 text-xs">
+            <div className="flex items-center gap-1.5 text-accent font-semibold">
               <Building2 size={15} aria-hidden="true" />
               <span>City Level: {activeLeg.destination.name}</span>
             </div>
             <button
               type="button"
               onClick={handleToggleCityView}
-              className="ml-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-[10px] font-medium transition-colors cursor-pointer"
+              className="ml-1 px-2.5 py-1 rounded-full bg-surface-hover hover:bg-surface-active text-text-primary text-[10px] font-semibold transition-colors cursor-pointer"
             >
               Exit to Orbit ↺
             </button>
@@ -712,81 +712,81 @@ export default function Globe3D() {
             onClick={() => setLayersMenuOpen(!layersMenuOpen)}
             aria-label="Toggle map layers menu"
             aria-expanded={layersMenuOpen}
-            className={`min-w-[44px] min-h-[44px] short:min-w-[38px] short:min-h-[38px] glass-strong rounded-xl px-3 sm:px-3.5 py-2 border flex items-center justify-center gap-2 text-xs font-medium transition-all cursor-pointer shadow-xl ${
-              layersMenuOpen ? 'border-sky-400 bg-sky-500/20 text-white' : 'border-white/15 hover:border-white/30 text-slate-100'
+            className={`min-w-[44px] min-h-[44px] short:min-w-[38px] short:min-h-[38px] glass-strong rounded-xl px-3 sm:px-3.5 py-2 border flex items-center justify-center gap-2 text-xs font-semibold transition-all cursor-pointer shadow-xl ${
+              layersMenuOpen ? 'border-accent bg-accent/15 text-accent' : 'border-border hover:border-accent/50 text-text-primary hover:bg-surface-hover'
             }`}
             title="Map Layers"
           >
-            <Layers size={16} className="text-sky-400" aria-hidden="true" />
+            <Layers size={16} className="text-accent" aria-hidden="true" />
             <span className="hidden sm:inline short:hidden">Layers</span>
           </button>
 
           {/* Layer toggles popup */}
           {layersMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 glass-strong rounded-2xl p-3 border border-white/15 shadow-2xl space-y-1 text-xs animate-smooth-in">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300 px-2 py-1">
+            <div className="absolute right-0 mt-2 w-56 glass-strong rounded-2xl p-3 border border-border shadow-2xl space-y-1 text-xs animate-smooth-in">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary px-2 py-1">
                 Display Layers
               </div>
 
               <button
                 type="button"
                 onClick={() => setShowBorders(!showBorders)}
-                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-hover text-text-primary transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-sky-400" />
+                  <span className="w-2 h-2 rounded-full bg-sky-500" />
                   Country Borders
                 </span>
-                {showBorders && <Check size={14} className="text-emerald-400" />}
+                {showBorders && <Check size={14} className="text-accent" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowLabels(!showLabels)}
-                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-hover text-text-primary transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   Country Labels
                 </span>
-                {showLabels && <Check size={14} className="text-emerald-400" />}
+                {showLabels && <Check size={14} className="text-accent" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowAtmosphere(!showAtmosphere)}
-                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-hover text-text-primary transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-blue-400" />
+                  <span className="w-2 h-2 rounded-full bg-blue-500" />
                   Atmosphere Glow
                 </span>
-                {showAtmosphere && <Check size={14} className="text-emerald-400" />}
+                {showAtmosphere && <Check size={14} className="text-accent" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowFlightPaths(!showFlightPaths)}
-                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-hover text-text-primary transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-amber-400" />
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
                   Journey Routes
                 </span>
-                {showFlightPaths && <Check size={14} className="text-emerald-400" />}
+                {showFlightPaths && <Check size={14} className="text-accent" />}
               </button>
 
-              <div className="pt-2 border-t border-white/10">
+              <div className="pt-2 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setAutoRotate(!autoRotate)}
-                  className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
+                  className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-surface-hover text-text-primary transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <RotateCcw size={13} className={autoRotate ? 'text-emerald-400 animate-spin' : 'text-slate-300'} />
+                    <RotateCcw size={13} className={autoRotate ? 'text-accent animate-spin' : 'text-text-tertiary'} />
                     Auto-Rotate Globe
                   </span>
-                  {autoRotate && <Check size={14} className="text-emerald-400" />}
+                  {autoRotate && <Check size={14} className="text-accent" />}
                 </button>
               </div>
             </div>
@@ -804,12 +804,12 @@ export default function Globe3D() {
             aria-label={isCityView ? 'Return to 3D orbit view' : 'Zoom into satellite city view'}
             className={`w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border flex items-center justify-center transition-all shadow-xl active:scale-95 cursor-pointer ${
               isCityView
-                ? 'border-sky-400 bg-sky-500/30 text-sky-200'
-                : 'border-white/15 hover:border-sky-400/60 text-slate-100 hover:text-white'
+                ? 'border-accent bg-accent/20 text-accent'
+                : 'border-border hover:border-accent/60 text-text-primary hover:bg-surface-hover'
             }`}
             title={isCityView ? 'Return to Orbit View' : 'Zoom into City View'}
           >
-            <Building2 size={18} className={isCityView ? 'text-sky-300' : 'text-sky-400'} />
+            <Building2 size={18} className="text-sky-500" />
           </button>
         )}
 
@@ -818,10 +818,10 @@ export default function Globe3D() {
           type="button"
           onClick={handleResetNorth}
           aria-label="Reset heading to North"
-          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-white/15 hover:border-sky-400/60 flex items-center justify-center text-slate-100 hover:text-white transition-all shadow-xl active:scale-95 cursor-pointer"
+          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-border hover:border-accent/60 hover:bg-surface-hover flex items-center justify-center text-text-primary transition-all shadow-xl active:scale-95 cursor-pointer"
           title="Reset heading to North"
         >
-          <Compass size={19} className="text-sky-400" />
+          <Compass size={19} className="text-sky-500" />
         </button>
 
         {/* Recenter on Active Leg */}
@@ -829,29 +829,29 @@ export default function Globe3D() {
           type="button"
           onClick={handleRecenter}
           aria-label="Fly to active destination"
-          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-white/15 hover:border-emerald-400/60 flex items-center justify-center text-slate-100 hover:text-white transition-all shadow-xl active:scale-95 cursor-pointer"
+          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-border hover:border-accent/60 hover:bg-surface-hover flex items-center justify-center text-text-primary transition-all shadow-xl active:scale-95 cursor-pointer"
           title="Fly to active destination"
         >
-          <Navigation size={17} className="text-emerald-400" />
+          <Navigation size={17} className="text-accent" />
         </button>
 
         {/* Zoom Controls Pill */}
-        <div className="glass-strong rounded-2xl border border-white/15 flex flex-col short:flex-row p-1 shadow-2xl">
+        <div className="glass-strong rounded-2xl border border-border flex flex-col short:flex-row p-1 shadow-2xl">
           <button
             type="button"
             onClick={handleZoomIn}
             aria-label="Zoom in"
-            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-slate-100 hover:text-white hover:bg-white/10 transition-colors active:scale-95 cursor-pointer"
+            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-text-primary hover:bg-surface-hover transition-colors active:scale-95 cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn size={17} />
           </button>
-          <div className="h-px short:h-auto short:w-px bg-white/10 mx-1.5 short:mx-0 short:my-1.5" />
+          <div className="h-px short:h-auto short:w-px bg-border-subtle mx-1.5 short:mx-0 short:my-1.5" />
           <button
             type="button"
             onClick={handleZoomOut}
             aria-label="Zoom out"
-            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-slate-100 hover:text-white hover:bg-white/10 transition-colors active:scale-95 cursor-pointer"
+            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-text-primary hover:bg-surface-hover transition-colors active:scale-95 cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut size={17} />

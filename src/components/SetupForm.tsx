@@ -60,7 +60,7 @@ export default function SetupForm() {
             <Globe size={14} aria-hidden="true" />
             TheTripButler · Interactive 3D Journey
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-text-primary mb-2.5 sm:mb-3 tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)] short:text-2xl">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-2.5 sm:mb-3 tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)] short:text-2xl">
             TheTripButler
           </h1>
           <p className="text-slate-100 text-sm sm:text-base max-w-lg mx-auto drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)] font-medium short:text-xs">
@@ -69,7 +69,7 @@ export default function SetupForm() {
         </div>
 
         {/* Form card */}
-        <div className="glass-strong rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 glow-accent shadow-2xl border border-white/10">
+        <div className="glass-strong rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 glow-accent shadow-2xl border border-border">
           {/* Trip details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-5 sm:mb-6">
             <div>
@@ -114,7 +114,7 @@ export default function SetupForm() {
                 <button
                   type="button"
                   onClick={loadPhilippinesSample}
-                  className="flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-medium hover:bg-emerald-500/25 transition-colors cursor-pointer"
+                  className="flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent/15 border border-accent/40 text-accent text-xs font-semibold hover:bg-accent/25 transition-colors cursor-pointer"
                 >
                   <Palmtree size={13} aria-hidden="true" />
                   Philippines Tour (3 stops)
@@ -122,7 +122,7 @@ export default function SetupForm() {
                 <button
                   type="button"
                   onClick={loadSample}
-                  className="flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent-warm/15 border border-accent-warm/30 text-accent-warm text-xs font-medium hover:bg-accent-warm/25 transition-colors cursor-pointer"
+                  className="flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent-warm/15 border border-accent-warm/35 text-accent-warm text-xs font-semibold hover:bg-accent-warm/25 transition-colors cursor-pointer"
                 >
                   <Compass size={13} aria-hidden="true" />
                   World Tour (10 stops)
@@ -247,8 +247,8 @@ export default function SetupForm() {
 
                     {/* Accurate Geotag Verification Badge */}
                     {hasValidName && (
-                      <div className="mt-2 ml-8 flex items-center gap-2 text-[11px] text-emerald-400/95 font-mono">
-                        <MapPin size={11} className="text-emerald-400 flex-shrink-0" />
+                      <div className="mt-2 ml-8 flex items-center gap-2 text-[11px] text-accent font-mono font-medium">
+                        <MapPin size={11} className="text-accent flex-shrink-0" />
                         <span>
                           {Math.abs(coords.lat).toFixed(4)}°{coords.lat >= 0 ? 'N' : 'S'},{' '}
                           {Math.abs(coords.lng).toFixed(4)}°{coords.lng >= 0 ? 'E' : 'W'}
@@ -306,8 +306,8 @@ export default function SetupForm() {
               disabled={!canGenerate}
               className={`min-h-[48px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
                 canGenerate
-                  ? 'bg-gradient-to-r from-accent to-accent-hover text-background glow-accent hover:shadow-lg hover:shadow-accent/30 active:scale-[0.98] cursor-pointer'
-                  : 'bg-surface-hover text-text-tertiary cursor-not-allowed opacity-60 border border-border-subtle'
+                  ? 'bg-gradient-to-r from-accent to-accent-hover text-on-accent glow-accent hover:shadow-lg hover:shadow-accent/30 active:scale-[0.98] cursor-pointer'
+                  : 'bg-surface-hover text-text-tertiary cursor-not-allowed opacity-75 border border-border'
               }`}
             >
               <Sparkles size={16} aria-hidden="true" />

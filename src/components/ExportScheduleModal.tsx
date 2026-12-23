@@ -366,7 +366,7 @@ function ExportScheduleModalContent({
                         onClick={() => setScope('picked')}
                         className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           scope === 'picked'
-                            ? 'bg-accent text-background shadow-sm'
+                            ? 'bg-accent text-on-accent shadow-sm'
                             : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
@@ -379,7 +379,7 @@ function ExportScheduleModalContent({
                         onClick={() => setScope('full')}
                         className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                           scope === 'full'
-                            ? 'bg-accent text-background shadow-sm'
+                            ? 'bg-accent text-on-accent shadow-sm'
                             : 'text-text-secondary hover:text-text-primary'
                         }`}
                       >
@@ -619,7 +619,7 @@ function ExportScheduleModalContent({
                     <button
                       type="submit"
                       disabled={isSending}
-                      className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-60 text-background font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                      className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-60 text-on-accent font-semibold text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                     >
                       {isSending ? (
                         <>

@@ -295,7 +295,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
       className={`fixed z-50 ${positionClasses} w-[calc(100vw-1.5rem)] max-w-[390px] max-h-[72dvh] short:max-h-[78dvh] flex flex-col glass-strong rounded-2xl border border-accent/35 shadow-2xl shadow-black/60 backdrop-blur-xl animate-smooth-in pb-safe`}
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 border-b border-white/10 flex-shrink-0">
+      <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 border-b border-border-subtle flex-shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <div className="w-7 h-7 rounded-xl bg-accent/15 border border-accent/35 flex items-center justify-center flex-shrink-0">
             <HelpCircle size={15} className="text-accent" aria-hidden="true" />
@@ -305,7 +305,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
               <h2 className="text-xs font-bold text-text-primary tracking-wide uppercase truncate">
                 Quick Tour &amp; Guide
               </h2>
-              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-white/10 text-text-secondary">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-md bg-surface border border-border-subtle text-text-secondary">
                 {safeIndex + 1}/{steps.length}
               </span>
             </div>
@@ -321,7 +321,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
             onClick={() => setDockSide((s) => (s === 'left' ? 'right' : 'left'))}
             aria-label={`Move tour window to ${dockSide === 'left' ? 'right' : 'left'} side`}
             title={`Move to ${dockSide === 'left' ? 'right' : 'left'}`}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
           >
             <ArrowLeftRight size={14} />
           </button>
@@ -330,7 +330,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
             onClick={() => setViewMode({ forView: currentView, mode: 'minimized' })}
             aria-label="Minimize tour window"
             title="Minimize"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
           >
             <Minus size={14} />
           </button>
@@ -339,7 +339,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
             onClick={() => setViewMode({ forView: currentView, mode: 'closed' })}
             aria-label="Close tour window"
             title="Close"
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-white/10 transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
           >
             <X size={15} />
           </button>
@@ -347,7 +347,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
       </div>
 
       {/* View Chapter Tabs */}
-      <div className="grid grid-cols-3 gap-1 px-3 py-2 border-b border-white/10 bg-black/20 flex-shrink-0">
+      <div className="grid grid-cols-3 gap-1 px-3 py-2 border-b border-border-subtle bg-surface/60 flex-shrink-0">
         {(['setup', 'globe', 'satellite'] as TourView[]).map((tab) => {
           const isSelected = activeTab === tab;
           const isCurrentPage = currentView === tab;
@@ -359,7 +359,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
               className={`min-h-[32px] px-2 py-1 rounded-lg text-[11px] font-medium flex items-center justify-center gap-1.5 transition-all cursor-pointer border ${
                 isSelected
                   ? 'bg-accent/20 border-accent/45 text-accent'
-                  : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-white/5'
+                  : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-surface-hover'
               }`}
             >
               {VIEW_META[tab].icon}
@@ -419,7 +419,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
               className={`h-1.5 rounded-full transition-all cursor-pointer ${
                 idx === safeIndex
                   ? 'w-5 bg-accent'
-                  : 'w-1.5 bg-white/25 hover:bg-white/45'
+                  : 'w-1.5 bg-border hover:bg-text-tertiary'
               }`}
             />
           ))}
@@ -427,7 +427,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
       </div>
 
       {/* Footer: Do Not Show Tick Box + Prev/Next */}
-      <div className="px-4 py-3 border-t border-white/10 bg-black/20 rounded-b-2xl flex items-center justify-between gap-2 flex-shrink-0">
+      <div className="px-4 py-3 border-t border-border-subtle bg-surface/60 rounded-b-2xl flex items-center justify-between gap-2 flex-shrink-0">
         <label className="flex items-center gap-2 text-xs text-text-secondary hover:text-text-primary cursor-pointer select-none min-h-[36px]">
           <input
             type="checkbox"
@@ -451,7 +451,7 @@ export default function AppTourGuide({ currentView }: AppTourGuideProps) {
           <button
             type="button"
             onClick={handleNext}
-            className="min-h-[34px] px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-background text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+            className="min-h-[34px] px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-on-accent text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
           >
             <span>{safeIndex < steps.length - 1 ? 'Next' : 'Got it'}</span>
             {safeIndex < steps.length - 1 && <ChevronRight size={13} aria-hidden="true" />}

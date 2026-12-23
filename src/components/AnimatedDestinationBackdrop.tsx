@@ -248,40 +248,39 @@ export default function AnimatedDestinationBackdrop({ children }: AnimatedDestin
       <div className="absolute top-6 right-6 z-20 pointer-events-auto hidden min-[1680px]:block short:hidden">
         <div
           key={activeDest.id}
-          className="glass-strong rounded-2xl p-3.5 border border-white/10 max-w-xs shadow-2xl backdrop-blur-xl transition-all duration-300 animate-smooth-in hover:border-white/20"
+          className="glass-strong rounded-2xl p-3.5 border border-border max-w-xs shadow-2xl backdrop-blur-xl transition-all duration-300 animate-smooth-in hover:border-accent/40"
         >
           <div className="flex items-center justify-between gap-2 mb-1.5">
             <span
-              className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/10 flex items-center gap-1 transition-colors duration-300"
-              style={{ color: activeDest.themeColor }}
+              className="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-hover flex items-center gap-1 transition-colors duration-300 text-accent"
             >
               <Sparkles size={10} />
               Featured Destination
             </span>
-            <span className="text-[10px] font-mono text-slate-400">
+            <span className="text-[10px] font-mono text-text-tertiary">
               {currentIndex + 1} / {BACKDROP_DESTINATIONS.length}
             </span>
           </div>
 
-          <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-            <MapPin size={13} style={{ color: activeDest.themeColor }} />
+          <h3 className="text-sm font-bold text-text-primary flex items-center gap-1.5">
+            <MapPin size={13} className="text-accent" />
             <span>{activeDest.name}</span>
-            <span className="text-xs font-normal text-slate-400">({activeDest.country})</span>
+            <span className="text-xs font-normal text-text-tertiary">({activeDest.country})</span>
           </h3>
 
-          <p className="text-[11px] text-slate-300 mt-1 leading-snug">
+          <p className="text-[11px] text-text-secondary mt-1 leading-snug">
             {activeDest.tagline}
           </p>
 
-          <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[10px]">
-            <span className="font-mono text-slate-400 flex items-center gap-1">
-              <Compass size={11} className="text-sky-400" />
+          <div className="mt-2.5 pt-2 border-t border-border-subtle flex items-center justify-between text-[10px]">
+            <span className="font-mono text-text-tertiary flex items-center gap-1">
+              <Compass size={11} className="text-sky-500" />
               {activeDest.coordinates}
             </span>
             <button
               type="button"
               onClick={handleQuickAdd}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 font-semibold border border-emerald-400/30 transition-all hover:scale-105 active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent/15 hover:bg-accent/25 text-accent font-semibold border border-accent/35 transition-all hover:scale-105 active:scale-95 cursor-pointer"
               title="Add to Itinerary"
             >
               <Plus size={11} />
@@ -307,14 +306,14 @@ export default function AnimatedDestinationBackdrop({ children }: AnimatedDestin
             </div>
 
             {/* Thumbnail Selector Rail */}
-            <div className="glass-strong rounded-2xl p-1.5 border border-white/15 shadow-2xl flex items-center gap-1.5 max-w-full overflow-x-auto scrollbar-none backdrop-blur-xl">
+            <div className="glass-strong rounded-2xl p-1.5 border border-border shadow-2xl flex items-center gap-1.5 max-w-full overflow-x-auto scrollbar-none backdrop-blur-xl">
               {/* Controls: Prev, Pause/Play, Next, Brightness */}
-              <div className="flex items-center gap-1 pr-1 border-r border-white/10 flex-shrink-0">
+              <div className="flex items-center gap-1 pr-1 border-r border-border-subtle flex-shrink-0">
                 <button
                   type="button"
                   onClick={handlePrev}
                   aria-label="Previous destination backdrop"
-                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
                   title="Previous Destination"
                 >
                   <ChevronLeft size={15} />
@@ -323,7 +322,7 @@ export default function AnimatedDestinationBackdrop({ children }: AnimatedDestin
                   type="button"
                   onClick={() => setIsPlaying(!isPlaying)}
                   aria-label={isPlaying ? 'Pause backdrop slideshow' : 'Resume backdrop slideshow'}
-                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
                   title={isPlaying ? 'Pause Slideshow' : 'Resume Slideshow'}
                 >
                   {isPlaying ? <Pause size={13} /> : <Play size={13} className="ml-0.5" />}
@@ -332,25 +331,25 @@ export default function AnimatedDestinationBackdrop({ children }: AnimatedDestin
                   type="button"
                   onClick={handleNext}
                   aria-label="Next destination backdrop"
-                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
                   title="Next Destination"
                 >
                   <ChevronRight size={15} />
                 </button>
-                <div className="w-px h-3.5 bg-white/15 my-auto" />
+                <div className="w-px h-3.5 bg-border my-auto" />
                 <button
                   type="button"
                   onClick={() => setBrightnessMode((m) => (m === 'vibrant' ? 'balanced' : 'vibrant'))}
                   aria-label="Toggle backdrop brightness mode"
-                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
+                  className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center hover:bg-surface-hover transition-colors cursor-pointer"
                   title={brightnessMode === 'vibrant' ? 'Brightness: Extra Vibrant (Click for Balanced)' : 'Brightness: Balanced (Click for Vibrant)'}
                 >
                   <Sun
                     size={14}
                     className={
                       brightnessMode === 'vibrant'
-                        ? 'text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.8)] animate-pulse'
-                        : 'text-slate-400'
+                        ? 'text-amber-500 drop-shadow-[0_0_8px_rgba(251,191,36,0.7)] animate-pulse'
+                        : 'text-text-tertiary'
                     }
                   />
                 </button>
@@ -367,8 +366,8 @@ export default function AnimatedDestinationBackdrop({ children }: AnimatedDestin
                       onClick={() => handleSelectIndex(idx)}
                       className={`flex items-center gap-2 px-3 py-2 sm:py-1.5 rounded-xl text-xs transition-all whitespace-nowrap cursor-pointer flex-shrink-0 border ${
                         isSelected
-                          ? 'bg-white/15 border-emerald-400/70 text-white shadow-lg shadow-emerald-500/10'
-                          : 'border-transparent text-slate-300 hover:text-white hover:bg-white/5'
+                          ? 'bg-accent/15 border-accent/60 text-text-primary shadow-sm'
+                          : 'border-transparent text-text-secondary hover:text-text-primary hover:bg-surface-hover'
                       }`}
                     >
                       <span
@@ -385,13 +384,13 @@ export default function AnimatedDestinationBackdrop({ children }: AnimatedDestin
               </div>
 
               {/* Quick Add active backdrop destination */}
-              <div className="pl-1 border-l border-white/10 flex-shrink-0">
+              <div className="pl-1 border-l border-border-subtle flex-shrink-0">
                 <button
                   type="button"
                   onClick={handleQuickAdd}
                   aria-label={`Add ${activeDest.name} to trip`}
                   title={`Add ${activeDest.name} to trip`}
-                  className="h-9 sm:h-8 px-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-semibold border border-emerald-400/30 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                  className="h-9 sm:h-8 px-2.5 rounded-xl bg-accent/15 hover:bg-accent/25 text-accent text-[11px] font-semibold border border-accent/35 flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus size={12} aria-hidden="true" />
                   <span className="hidden sm:inline">Add Scene</span>

@@ -9,6 +9,7 @@ import TimelineScrubber from '@/components/TimelineScrubber';
 import AnimatedDestinationBackdrop from '@/components/AnimatedDestinationBackdrop';
 import ExportScheduleModal from '@/components/ExportScheduleModal';
 import AppTourGuide, { TourView } from '@/components/AppTourGuide';
+import ThemeToggle from '@/components/ThemeToggle';
 import { PanelLeftClose, PanelLeft, Share2 } from 'lucide-react';
 
 // Dynamic import for the 3D Globe to avoid SSR issues with Three.js
@@ -111,7 +112,7 @@ function TripApp() {
               onClick={() => setPanelState(isPanelOpen ? 'collapsed' : 'expanded')}
               aria-label={isPanelOpen ? 'Hide itinerary panel' : 'Show itinerary panel'}
               aria-expanded={isPanelOpen}
-              className="absolute top-3 right-3 sm:top-5 sm:right-5 z-30 min-w-[44px] min-h-[44px] short:min-w-[38px] short:min-h-[38px] glass-strong border border-white/15 hover:border-white/30 rounded-xl flex items-center justify-center hover:bg-surface-hover text-white transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
+              className="absolute top-3 right-3 sm:top-5 sm:right-5 z-30 min-w-[44px] min-h-[44px] short:min-w-[38px] short:min-h-[38px] glass-strong border border-border hover:border-accent/50 rounded-xl flex items-center justify-center hover:bg-surface-hover text-text-primary transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
               title={isPanelOpen ? 'Hide itinerary' : 'Show itinerary'}
             >
               {isPanelOpen ? <PanelLeftClose size={18} /> : <PanelLeft size={18} />}
@@ -166,9 +167,14 @@ function TripApp() {
         }`}
       >
         {showSetup && (
-          <AnimatedDestinationBackdrop>
-            <SetupForm />
-          </AnimatedDestinationBackdrop>
+          <>
+            <div className="fixed top-3 left-3 sm:top-5 sm:left-5 z-50 pt-safe">
+              <ThemeToggle />
+            </div>
+            <AnimatedDestinationBackdrop>
+              <SetupForm />
+            </AnimatedDestinationBackdrop>
+          </>
         )}
       </div>
 

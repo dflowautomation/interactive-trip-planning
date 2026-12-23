@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import { useTripContext } from '@/context/TripContext';
 import { Play, Pause, SkipBack, SkipForward, RotateCcw } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 
 export default function TimelineScrubber() {
   const {
@@ -86,7 +87,7 @@ export default function TimelineScrubber() {
   const progressPercent = ((currentDay - 1) / Math.max(totalDays - 1, 1)) * 100;
 
   return (
-    <div className="glass-strong rounded-2xl p-2.5 sm:p-4 mx-2 sm:mx-4 mb-2 sm:mb-4 short:p-2 short:mx-2 short:mb-1.5 border border-white/10 shadow-2xl">
+    <div className="glass-strong rounded-2xl p-2.5 sm:p-4 mx-2 sm:mx-4 mb-2 sm:mb-4 short:p-2 short:mx-2 short:mb-1.5 border border-border shadow-2xl">
       {/* Segmented progress bar (hidden on ultra-short mobile landscape to preserve 3D viewport) */}
       <div className="relative h-6 sm:h-8 mb-2 sm:mb-3 flex gap-0.5 rounded-lg overflow-hidden short:hidden">
         {legSegments.map((seg) => {
@@ -167,7 +168,7 @@ export default function TimelineScrubber() {
             aria-label={isPlaying ? 'Pause journey playback' : 'Play journey playback'}
             className={`min-w-[44px] min-h-[44px] short:min-w-[36px] short:min-h-[36px] flex items-center justify-center rounded-xl transition-all cursor-pointer ${
               isPlaying
-                ? 'bg-accent text-background glow-accent'
+                ? 'bg-accent text-on-accent glow-accent'
                 : 'bg-surface hover:bg-surface-hover text-text-primary border border-border-subtle'
             }`}
             title={isPlaying ? 'Pause' : 'Play journey'}
@@ -194,15 +195,18 @@ export default function TimelineScrubber() {
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={resetTrip}
-          aria-label="Edit trip destinations"
-          className="min-w-[44px] min-h-[44px] short:min-w-[36px] short:min-h-[36px] flex items-center justify-center rounded-xl text-text-secondary hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
-          title="Edit or reset trip"
-        >
-          <RotateCcw size={15} />
-        </button>
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <ThemeToggle compact />
+          <button
+            type="button"
+            onClick={resetTrip}
+            aria-label="Edit trip destinations"
+            className="min-w-[44px] min-h-[44px] short:min-w-[36px] short:min-h-[36px] flex items-center justify-center rounded-xl text-text-secondary hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
+            title="Edit or reset trip"
+          >
+            <RotateCcw size={15} />
+          </button>
+        </div>
       </div>
     </div>
   );
