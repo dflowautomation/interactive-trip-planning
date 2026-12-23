@@ -94,6 +94,7 @@ export async function POST(request: Request) {
   const senderEmail =
     process.env.GMAIL_SENDER_EMAIL?.trim() || DEFAULT_SENDER_GMAIL;
   const gmailUrl = buildGmailComposeUrl(recipientEmail, subject, text, senderEmail);
+  const gmailRichComposeUrl = buildGmailComposeUrl(recipientEmail, subject, '', senderEmail);
 
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   const fromAddress =
@@ -106,10 +107,12 @@ export async function POST(request: Request) {
         delivered: false,
         mode: 'gmail_compose',
         senderEmail,
-        message: `Ready to send via Gmail (${senderEmail}) to ${recipientEmail}. Click "Open in Gmail" below to send without launching Outlook.`,
+        message: `Ready to send via Gmail (${senderEmail}) to ${recipientEmail}! Use "Copy Rich Email + Open Gmail" and press Ctrl+V in Gmail to include destination photos, styled cards & emojis.`,
         gmailUrl,
+        gmailRichComposeUrl,
         subject,
         plainText: text,
+        html,
       },
       { status: 200 }
     );

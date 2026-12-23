@@ -55,8 +55,10 @@ interface EmailApiResponse {
   senderEmail?: string;
   message?: string;
   gmailUrl?: string;
+  gmailRichComposeUrl?: string;
   subject?: string;
   plainText?: string;
+  html?: string;
   error?: string;
 }
 
@@ -109,6 +111,8 @@ function ExportScheduleModalContent({
   // Download feedback states
   const [recentAction, setRecentAction] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [copiedRichEmail, setCopiedRichEmail] = useState(false);
+  const [showHtmlPreview, setShowHtmlPreview] = useState(false);
 
   // Email form states
   const [email, setEmail] = useState('');
@@ -219,6 +223,36 @@ function ExportScheduleModalContent({
     setCopiedSummary(true);
     flashAction('copy');
     window.setTimeout(() => setCopiedSummary(false), 2400);
+  };
+
+  const handleCopyRichEmailAndOpenGmail = async (
+    htmlContent?: string,
+    plainText?: string,
+    composeUrl?: string
+  ) => {
+    const html = htmlContent || '';
+    const text = plainText || generatePlainTextEmail(exportPayload).text;
+
+    try {
+      if (html && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        const item = new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' }),
+        });
+        await navigator.clipboard.write([item]);
+      } else {
+        await navigator.clipboard.writeText(text);
+      }
+    } catch {
+      await handleCopySummary(text);
+    }
+
+    setCopiedRichEmail(true);
+    window.setTimeout(() => setCopiedRichEmail(false), 3800);
+
+    if (composeUrl) {
+      window.open(composeUrl, '_blank', 'noopener,noreferrer');
+    }
   };
 
   const handleSendEmail = async (e: React.FormEvent) => {
@@ -659,7 +693,7 @@ function ExportScheduleModalContent({
                     </div>
                   )}
 
-                  {/* Gmail Compose Card (never opens Outlook) */}
+                  {/* Gmail Compose Card with Rich Photo HTML + Lively Emojis (never opens Outlook) */}
                   {emailResult && !emailResult.delivered && (
                     <div
                       role="status"
@@ -669,7 +703,7 @@ function ExportScheduleModalContent({
                         <Mail size={18} className="text-accent flex-shrink-0 mt-0.5" />
                         <div className="space-y-1">
                           <p className="text-xs font-semibold text-text-primary">
-                            Send with Gmail ({emailResult.senderEmail || 'donatello0214@gmail.com'})
+                            ✨ Send Visual Itinerary via Gmail ({emailResult.senderEmail || 'donatello0214@gmail.com'})
                           </p>
                           <p className="text-xs text-text-secondary leading-relaxed">
                             {emailResult.message}
@@ -677,27 +711,64 @@ function ExportScheduleModalContent({
                         </div>
                       </div>
 
+                      {/* Primary Action: Copy Rich HTML (with Photos & Cards) + Open Gmail */}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleCopyRichEmailAndOpenGmail(
+                            emailResult.html,
+                            emailResult.plainText,
+                            emailResult.gmailRichComposeUrl || emailResult.gmailUrl
+                          )
+                        }
+                        className="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-on-accent font-bold text-xs flex items-center justify-center gap-2 transition-colors shadow-md cursor-pointer"
+                      >
+                        {copiedRichEmail ? (
+                          <>
+                            <Check size={15} />
+                            <span>Copied Visual Email! Press Ctrl+V in Gmail</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles size={15} />
+                            <span>Copy Rich Email (Photos + Emojis) &amp; Open Gmail</span>
+                            <ExternalLink size={13} />
+                          </>
+                        )}
+                      </button>
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {emailResult.gmailUrl && (
                           <a
                             href={emailResult.gmailUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="min-h-[44px] px-3.5 py-2 rounded-xl bg-accent hover:bg-accent-hover text-on-accent font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+                            className="min-h-[40px] px-3 py-2 rounded-xl bg-surface-hover hover:bg-surface-active border border-border text-text-primary font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors"
                           >
-                            <ExternalLink size={14} />
-                            <span>Open in Gmail</span>
+                            <ExternalLink size={13} />
+                            <span>Quick Text + Emojis in Gmail</span>
                           </a>
                         )}
                         <button
                           type="button"
-                          onClick={() => handleCopySummary(emailResult.plainText)}
-                          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-hover hover:bg-surface-active border border-border text-text-primary font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          onClick={() => setShowHtmlPreview((v) => !v)}
+                          className="min-h-[40px] px-3 py-2 rounded-xl bg-surface-hover hover:bg-surface-active border border-border text-text-primary font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          {copiedSummary ? <Check size={14} className="text-accent" /> : <Copy size={14} />}
-                          <span>{copiedSummary ? 'Copied Itinerary!' : 'Copy Formatted Itinerary'}</span>
+                          <Mail size={13} />
+                          <span>{showHtmlPreview ? 'Hide Email Preview' : 'Preview Photo Email'}</span>
                         </button>
                       </div>
+
+                      {showHtmlPreview && emailResult.html && (
+                        <div className="rounded-xl overflow-hidden border border-border bg-white">
+                          <iframe
+                            title="Visual Itinerary Email Preview"
+                            srcDoc={emailResult.html}
+                            sandbox="allow-same-origin"
+                            className="w-full h-72 border-0"
+                          />
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

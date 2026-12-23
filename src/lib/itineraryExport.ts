@@ -468,6 +468,96 @@ export function generateMarkdown(payload: CuratedSchedulePayload): string {
 }
 
 // ============================================================================
+// Destination Photos & Emoji Helpers for Lively Emails
+// ============================================================================
+
+const DESTINATION_PHOTOS: Record<string, string> = {
+  'manila': 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=1200&q=80',
+  'cebu': 'https://images.unsplash.com/photo-1540202404-a2f29016b523?auto=format&fit=crop&w=1200&q=80',
+  'boracay': 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+  'el nido': 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=1200&q=80',
+  'coron': 'https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=1200&q=80',
+  'palawan': 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=1200&q=80',
+  'siargao': 'https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1200&q=80',
+  'bohol': 'https://images.unsplash.com/photo-1506929562872-bb421503ef21?auto=format&fit=crop&w=1200&q=80',
+  'baguio': 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80',
+  'tokyo': 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=1200&q=80',
+  'kyoto': 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80',
+  'osaka': 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=1200&q=80',
+  'seoul': 'https://images.unsplash.com/photo-1517154421773-0529f29ea451?auto=format&fit=crop&w=1200&q=80',
+  'singapore': 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=1200&q=80',
+  'bangkok': 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80',
+  'bali': 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80',
+  'hong kong': 'https://images.unsplash.com/photo-1536599018102-9f803c140fc1?auto=format&fit=crop&w=1200&q=80',
+  'dubai': 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80',
+  'paris': 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80',
+  'london': 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80',
+  'rome': 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80',
+  'barcelona': 'https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1200&q=80',
+  'amsterdam': 'https://images.unsplash.com/photo-1512470876302-972faa2aa9a4?auto=format&fit=crop&w=1200&q=80',
+  'zurich': 'https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=1200&q=80',
+  'santorini': 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1200&q=80',
+  'new york': 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1200&q=80',
+  'san francisco': 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=1200&q=80',
+  'yosemite': 'https://images.unsplash.com/photo-1426604966848-d7adac402bff?auto=format&fit=crop&w=1200&q=80',
+  'sydney': 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1200&q=80',
+};
+
+const FALLBACK_TRAVEL_PHOTOS = [
+  'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+  'https://images.unsplash.com/photo-1488085061387-422e29b40080?auto=format&fit=crop&w=1200&q=80',
+];
+
+function getDestinationPhotoUrl(name: string, index: number): string {
+  const norm = name.toLowerCase().trim();
+  if (DESTINATION_PHOTOS[norm]) return DESTINATION_PHOTOS[norm];
+  for (const [key, url] of Object.entries(DESTINATION_PHOTOS)) {
+    if (norm.includes(key) || key.includes(norm)) return url;
+  }
+  return FALLBACK_TRAVEL_PHOTOS[index % FALLBACK_TRAVEL_PHOTOS.length];
+}
+
+function getTravelModeEmoji(mode?: string): string {
+  switch (mode) {
+    case 'drive':
+      return '🚗';
+    case 'train':
+      return '🚂';
+    case 'ferry':
+      return '⛴️';
+    default:
+      return '✈️';
+  }
+}
+
+function getTimeOfDayEmoji(timeStr: string): string {
+  const mins = parseTimeToMinutes(timeStr);
+  if (mins < 11 * 60) return '🌅';
+  if (mins < 16 * 60) return '☀️';
+  if (mins < 19 * 60) return '🌆';
+  return '🌙';
+}
+
+function getLinkTypeEmoji(type?: string): string {
+  switch (type) {
+    case 'hotel':
+      return '🏨';
+    case 'photo':
+      return '📸';
+    case 'map':
+      return '🗺️';
+    case 'menu':
+      return '🍽️';
+    case 'ticket':
+      return '🎟️';
+    default:
+      return '🔗';
+  }
+}
+
+// ============================================================================
 // Plain-Text & HTML Email Generators
 // ============================================================================
 
@@ -477,51 +567,63 @@ export function generatePlainTextEmail(payload: CuratedSchedulePayload): {
 } {
   const title = payload.tripName.trim() || 'Curated Trip Schedule';
   const stats = getScheduleStats(payload.legs);
-  const subject = `${title} — Curated Schedule (${stats.dateRangeLabel})`;
+  const subject = `✈️ ${title} — Curated Trip Schedule (${stats.dateRangeLabel})`;
 
   const lines: string[] = [];
-  lines.push(title.toUpperCase());
-  lines.push('='.repeat(Math.min(56, title.length)));
-  lines.push(`Route: ${stats.destinationsSummary}`);
+  lines.push(`✨🌍 ${title.toUpperCase()} 🌍✨`);
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push(`🗺️  Route: ${stats.destinationsSummary}`);
   lines.push(
-    `Dates: ${stats.dateRangeLabel} (${stats.dayCount} days, ${stats.activityCount} activities)`
+    `📅  Dates: ${stats.dateRangeLabel}  •  ${stats.dayCount} ${stats.dayCount === 1 ? 'day' : 'days'}  •  ${stats.activityCount} ${stats.activityCount === 1 ? 'activity' : 'activities'}`
   );
   if (payload.scope === 'picked') {
-    lines.push('Scope: Curated picked activities');
+    lines.push('⭐  Scope: Hand-picked curated highlights');
   }
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
   lines.push('');
 
   if (payload.personalNote?.trim()) {
-    lines.push('Personal Note:');
-    lines.push(payload.personalNote.trim());
+    lines.push('💌 PERSONAL NOTE');
+    lines.push(`"${payload.personalNote.trim()}"`);
     lines.push('');
   }
 
   for (const leg of payload.legs) {
+    const modeEmoji = getTravelModeEmoji(leg.travelMode);
+    const durationPart = leg.flightDuration
+      ? ` (${modeEmoji} ${leg.flightDuration})`
+      : '';
     lines.push(
-      `--- LEG ${leg.legNumber}: ${leg.destination.name}${leg.destination.country ? `, ${leg.destination.country}` : ''} ---`
+      `📍 STOP ${leg.legNumber}: ${leg.destination.name}${leg.destination.country ? `, ${leg.destination.country}` : ''}${durationPart}`
     );
+    lines.push('────────────────────────────────────────────');
     for (const day of leg.days) {
       lines.push(
-        `\nDay ${day.dayNumber} (${formatReadableDate(day.date)}): ${day.title}`
+        `\n🗓️  Day ${day.dayNumber} · ${formatReadableDate(day.date)} — ${day.title}`
       );
       for (const act of day.activities) {
-        lines.push(`  • ${act.time}  ${act.title}`);
+        const badge = act.icon || getTimeOfDayEmoji(act.time);
+        lines.push(`   ${badge} ${act.time}  |  ${act.title}`);
         if (act.description) {
-          lines.push(`    ${act.description}`);
+          lines.push(`      ↳ ${act.description}`);
+        }
+        if (act.links && act.links.length > 0) {
+          const topLink = act.links[0];
+          lines.push(`      ${getLinkTypeEmoji(topLink.type)} ${topLink.label}: ${topLink.url}`);
         }
       }
     }
     if (leg.localTips && leg.localTips.length > 0) {
-      lines.push('\n  Local Tips:');
+      lines.push('\n   💡 Local Insider Tips:');
       for (const tip of leg.localTips) {
-        lines.push(`  - ${tip}`);
+        lines.push(`      • ${tip}`);
       }
     }
     lines.push('');
   }
 
-  lines.push('Created with Interactive Trip Planner');
+  lines.push('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
+  lines.push('🌴 Bon voyage & happy travels! Crafted with TheTripButler ✨');
 
   return { subject, text: lines.join('\n') };
 }
@@ -553,37 +655,48 @@ export function generateHtmlEmail(payload: CuratedSchedulePayload): {
 } {
   const title = payload.tripName.trim() || 'Curated Trip Schedule';
   const stats = getScheduleStats(payload.legs);
-  const subject = `${title} — Curated Schedule (${stats.dateRangeLabel})`;
+  const subject = `✈️ ${title} — Curated Trip Schedule (${stats.dateRangeLabel})`;
+  const heroPhoto =
+    payload.legs.length > 0
+      ? getDestinationPhotoUrl(payload.legs[0].destination.name, 0)
+      : FALLBACK_TRAVEL_PHOTOS[0];
 
   const legsHtml = payload.legs
-    .map((leg) => {
+    .map((leg, legIdx) => {
+      const photoUrl = leg.destination.imageUrl || getDestinationPhotoUrl(leg.destination.name, legIdx);
+      const modeEmoji = getTravelModeEmoji(leg.travelMode);
+      const travelBadge = leg.flightDuration
+        ? `${modeEmoji} ${escapeHtml(leg.flightDuration)}`
+        : `${modeEmoji} ${escapeHtml((leg.travelMode || 'flight').toUpperCase())}`;
+
       const daysHtml = leg.days
         .map((day) => {
           const activitiesHtml = day.activities
             .map((act) => {
+              const badge = act.icon || getTimeOfDayEmoji(act.time);
               const linksHtml =
                 act.links && act.links.length > 0
-                  ? `<div style="margin-top:6px;">${act.links
+                  ? `<div style="margin-top:8px;">${act.links
                       .slice(0, 3)
                       .map(
                         (l) =>
-                          `<a href="${escapeHtml(sanitizeUrl(l.url))}" style="display:inline-block;margin-right:8px;margin-top:4px;font-size:11px;color:#0f766e;text-decoration:underline;">${escapeHtml(l.label)}</a>`
+                          `<a href="${escapeHtml(sanitizeUrl(l.url))}" style="display:inline-block;margin-right:6px;margin-top:4px;padding:4px 10px;border-radius:999px;background:#ecfdf5;border:1px solid #a7f3d0;font-size:11px;font-weight:600;color:#047857;text-decoration:none;">${getLinkTypeEmoji(l.type)} ${escapeHtml(l.label)}</a>`
                       )
                       .join('')}</div>`
                   : '';
 
               return `
                 <tr>
-                  <td style="padding:10px 12px 10px 0;vertical-align:top;width:64px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:700;color:#0f766e;white-space:nowrap;">
-                    ${escapeHtml(act.time)}
+                  <td style="padding:12px 12px 12px 0;vertical-align:top;width:74px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;font-weight:700;color:#0d7a5a;white-space:nowrap;">
+                    ${getTimeOfDayEmoji(act.time)} ${escapeHtml(act.time)}
                   </td>
-                  <td style="padding:10px 0;vertical-align:top;border-bottom:1px solid #e5ece8;">
-                    <div style="font-size:14px;font-weight:600;color:#111827;">
-                      ${act.icon ? `${escapeHtml(act.icon)} ` : ''}${escapeHtml(act.title)}
+                  <td style="padding:12px 0;vertical-align:top;border-bottom:1px solid #e6efe9;">
+                    <div style="font-size:14px;font-weight:700;color:#111827;">
+                      ${escapeHtml(badge)} ${escapeHtml(act.title)}
                     </div>
                     ${
                       act.description
-                        ? `<div style="font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45;">${escapeHtml(act.description)}</div>`
+                        ? `<div style="font-size:13px;color:#4b5563;margin-top:4px;line-height:1.5;">${escapeHtml(act.description)}</div>`
                         : ''
                     }
                     ${linksHtml}
@@ -593,12 +706,12 @@ export function generateHtmlEmail(payload: CuratedSchedulePayload): {
             .join('');
 
           return `
-            <div style="margin-top:16px;border:1px solid #dce6e0;border-radius:12px;overflow:hidden;background:#ffffff;">
-              <div style="background:#f3f8f5;padding:10px 16px;border-bottom:1px solid #dce6e0;">
-                <span style="font-size:12px;font-weight:700;color:#0f766e;text-transform:uppercase;letter-spacing:0.04em;">
-                  Day ${day.dayNumber} · ${escapeHtml(formatReadableDate(day.date))}
+            <div style="margin-top:16px;border:1px solid #d5e5dc;border-radius:14px;overflow:hidden;background:#ffffff;box-shadow:0 2px 8px rgba(15,31,24,0.04);">
+              <div style="background:linear-gradient(90deg,#ecfdf5 0%,#f0f9ff 100%);padding:11px 16px;border-bottom:1px solid #d5e5dc;">
+                <span style="font-size:11px;font-weight:800;color:#0d7a5a;text-transform:uppercase;letter-spacing:0.06em;">
+                  🗓️ Day ${day.dayNumber} · ${escapeHtml(formatReadableDate(day.date))}
                 </span>
-                <div style="font-size:15px;font-weight:600;color:#111827;margin-top:2px;">
+                <div style="font-size:15px;font-weight:700;color:#0f172a;margin-top:2px;">
                   ${escapeHtml(day.title)}
                 </div>
               </div>
@@ -613,20 +726,37 @@ export function generateHtmlEmail(payload: CuratedSchedulePayload): {
 
       const tipsHtml =
         leg.localTips && leg.localTips.length > 0
-          ? `<div style="margin-top:12px;padding:12px 14px;background:#f8faf9;border-radius:10px;border-left:3px solid #10b981;">
-              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0f766e;margin-bottom:6px;">Local Tips</div>
-              <ul style="margin:0;padding-left:18px;font-size:13px;color:#374151;line-height:1.5;">
-                ${leg.localTips.map((t) => `<li style="margin-bottom:3px;">${escapeHtml(t)}</li>`).join('')}
+          ? `<div style="margin-top:14px;padding:14px 16px;background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);border-radius:12px;border:1px solid #fde68a;">
+              <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#b45309;margin-bottom:6px;">💡 Local Insider Tips</div>
+              <ul style="margin:0;padding-left:18px;font-size:13px;color:#78350f;line-height:1.55;">
+                ${leg.localTips.map((t) => `<li style="margin-bottom:4px;">${escapeHtml(t)}</li>`).join('')}
               </ul>
             </div>`
           : '';
 
       return `
         <div style="margin-top:28px;">
-          <div style="display:flex;align-items:center;gap:8px;border-bottom:2px solid #10b981;padding-bottom:8px;">
-            <span style="font-size:18px;font-weight:700;color:#0a0f0d;">
-              Leg ${leg.legNumber}: ${escapeHtml(leg.destination.name)}${leg.destination.country ? `, ${escapeHtml(leg.destination.country)}` : ''}
-            </span>
+          <div style="border-radius:16px;overflow:hidden;border:1px solid #d5e5dc;background:#0f1f18;">
+            <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(leg.destination.name)}" width="612" style="display:block;width:100%;height:190px;object-fit:cover;border:0;" />
+            <div style="padding:14px 18px;background:linear-gradient(90deg,#0c261d 0%,#12343b 100%);color:#ffffff;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#6ee7b7;">
+                      📍 Stop ${leg.legNumber}
+                    </div>
+                    <div style="font-size:20px;font-weight:800;color:#ffffff;margin-top:2px;">
+                      ${escapeHtml(leg.destination.name)}${leg.destination.country ? `, ${escapeHtml(leg.destination.country)}` : ''}
+                    </div>
+                  </td>
+                  <td align="right" style="vertical-align:middle;">
+                    <span style="display:inline-block;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.22);font-size:12px;font-weight:700;color:#ecfdf5;white-space:nowrap;">
+                      ${travelBadge}
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </div>
           </div>
           ${daysHtml}
           ${tipsHtml}
@@ -635,8 +765,9 @@ export function generateHtmlEmail(payload: CuratedSchedulePayload): {
     .join('');
 
   const noteHtml = payload.personalNote?.trim()
-    ? `<div style="margin:20px 0;padding:14px 16px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;font-size:14px;color:#065f46;line-height:1.5;">
-        <strong>Note:</strong> ${escapeHtml(payload.personalNote.trim()).replace(/\n/g, '<br/>')}
+    ? `<div style="margin:20px 0 6px 0;padding:16px 18px;background:linear-gradient(135deg,#ecfdf5 0%,#e0f2fe 100%);border:1px solid #a7f3d0;border-radius:14px;font-size:14px;color:#064e3b;line-height:1.55;">
+        <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#047857;margin-bottom:4px;">💌 Personal Note</div>
+        ${escapeHtml(payload.personalNote.trim()).replace(/\n/g, '<br/>')}
       </div>`
     : '';
 
@@ -647,24 +778,38 @@ export function generateHtmlEmail(payload: CuratedSchedulePayload): {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${escapeHtml(subject)}</title>
 </head>
-<body style="margin:0;padding:0;background:#eef3f0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
-  <div style="max-width:660px;margin:0 auto;padding:24px 16px;">
-    <div style="background:#0a0f0d;color:#e8e4df;border-radius:16px 16px 0 0;padding:28px 24px;">
-      <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#4fd1a5;">
-        ${payload.scope === 'picked' ? 'Curated Picked Schedule' : 'Curated Trip Itinerary'}
+<body style="margin:0;padding:0;background:#e6eee9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+  <div style="max-width:660px;margin:0 auto;padding:24px 14px;">
+    <div style="border-radius:20px;overflow:hidden;box-shadow:0 14px 36px rgba(10,30,22,0.14);background:#ffffff;border:1px solid #cfe0d7;">
+      <!-- Hero Banner -->
+      <div style="background:#0a1e17;">
+        <img src="${escapeHtml(heroPhoto)}" alt="${escapeHtml(title)}" width="632" style="display:block;width:100%;height:220px;object-fit:cover;border:0;" />
+        <div style="padding:24px 24px 26px 24px;background:linear-gradient(135deg,#09241b 0%,#0f3a47 100%);color:#ffffff;">
+          <div style="font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#6ee7b7;">
+            ✨ ${payload.scope === 'picked' ? 'Hand-Picked Curated Schedule' : 'Curated Trip Itinerary'}
+          </div>
+          <h1 style="margin:8px 0 0 0;font-size:28px;line-height:1.2;color:#ffffff;font-weight:800;">
+            🌍 ${escapeHtml(title)}
+          </h1>
+          <div style="margin-top:10px;font-size:13px;color:#d1fae5;line-height:1.5;">
+            🗺️ ${escapeHtml(stats.destinationsSummary)}
+          </div>
+          <div style="margin-top:14px;">
+            <span style="display:inline-block;margin-right:8px;margin-bottom:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.14);font-size:12px;font-weight:600;color:#ffffff;">📅 ${escapeHtml(stats.dateRangeLabel)}</span>
+            <span style="display:inline-block;margin-right:8px;margin-bottom:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.14);font-size:12px;font-weight:600;color:#ffffff;">📍 ${payload.legs.length} ${payload.legs.length === 1 ? 'Stop' : 'Stops'}</span>
+            <span style="display:inline-block;margin-bottom:6px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,0.14);font-size:12px;font-weight:600;color:#ffffff;">✨ ${stats.activityCount} ${stats.activityCount === 1 ? 'Activity' : 'Activities'}</span>
+          </div>
+        </div>
       </div>
-      <h1 style="margin:8px 0 0 0;font-size:26px;line-height:1.2;color:#ffffff;">
-        ${escapeHtml(title)}
-      </h1>
-      <div style="margin-top:10px;font-size:13px;color:#9ca89f;">
-        ${escapeHtml(stats.destinationsSummary)} · ${escapeHtml(stats.dateRangeLabel)} · ${stats.activityCount} ${stats.activityCount === 1 ? 'activity' : 'activities'}
-      </div>
-    </div>
-    <div style="background:#ffffff;border-radius:0 0 16px 16px;padding:20px 24px 28px 24px;border:1px solid #dce6e0;border-top:none;">
-      ${noteHtml}
-      ${legsHtml}
-      <div style="margin-top:32px;padding-top:16px;border-top:1px solid #e5ece8;font-size:12px;color:#6b7280;text-align:center;">
-        Generated by Interactive Trip Planner
+
+      <!-- Body -->
+      <div style="padding:18px 22px 28px 22px;background:#f8fbf9;">
+        ${noteHtml}
+        ${legsHtml}
+        <div style="margin-top:32px;padding:18px;border-radius:14px;background:linear-gradient(90deg,#ecfdf5 0%,#f0f9ff 100%);border:1px solid #d5e5dc;text-align:center;">
+          <div style="font-size:15px;font-weight:700;color:#065f46;">🌴 Bon Voyage &amp; Safe Travels! ✈️</div>
+          <div style="font-size:12px;color:#4b5563;margin-top:4px;">Crafted with ❤️ by TheTripButler Interactive 3D Trip Planner</div>
+        </div>
       </div>
     </div>
   </div>
