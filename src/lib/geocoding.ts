@@ -662,6 +662,130 @@ export function detectCountryForCity(cityName: string): string | null {
   return CITY_TO_COUNTRY[norm] ?? null;
 }
 
+/**
+ * Haversine great-circle distance between two coordinates in kilometers.
+ */
+export function calculateDistanceKm(from: Coordinates, to: Coordinates): number {
+  const R = 6371;
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const dLat = toRad(to.lat - from.lat);
+  const dLng = toRad(to.lng - from.lng);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(from.lat)) *
+      Math.cos(toRad(to.lat)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+/**
+ * Format duration in total minutes to a concise human-readable string (e.g. "1h 25m").
+ */
+function formatDurationMinutes(totalMinutes: number): string {
+  const rounded = Math.max(15, Math.round(totalMinutes / 5) * 5);
+  const days = Math.floor(rounded / (24 * 60));
+  const hours = Math.floor((rounded % (24 * 60)) / 60);
+  const mins = rounded % 60;
+
+  if (days > 0) {
+    return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  }
+  if (hours > 0) {
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  }
+  return `${mins}m`;
+}
+
+/**
+ * Estimate travel time between two coordinates based on travel mode.
+ */
+export function estimateTravelDuration(
+  from: Coordinates,
+  to: Coordinates,
+  mode: 'flight' | 'drive' | 'train' | 'ferry' = 'flight'
+): { duration: string; distanceKm: number } {
+  const distanceKm = Math.round(calculateDistanceKm(from, to));
+  if (distanceKm < 5) {
+    return { duration: '20m', distanceKm };
+  }
+
+  let minutes: number;
+  switch (mode) {
+    case 'flight':
+      // ~820 km/h cruise + 35 min takeoff/landing/taxi
+      minutes = (distanceKm / 820) * 60 + 35;
+      break;
+    case 'drive':
+      // ~1.25x road detour factor at ~70 km/h average
+      minutes = ((distanceKm * 1.25) / 70) * 60;
+      break;
+    case 'train':
+      // ~1.2x rail factor at ~120 km/h average + 10 min boarding
+      minutes = ((distanceKm * 1.2) / 120) * 60 + 10;
+      break;
+    case 'ferry':
+      // ~1.15x sea route factor at ~35 km/h average + 15 min boarding
+      minutes = ((distanceKm * 1.15) / 35) * 60 + 15;
+      break;
+  }
+
+  return {
+    duration: formatDurationMinutes(minutes),
+    distanceKm,
+  };
+}
+
+const TIMEZONE_FALLBACK_ORIGINS: Record<string, { label: string; coordinates: Coordinates }> = {
+  'Asia/Manila': { label: 'Manila', coordinates: { lat: 14.5995, lng: 120.9842 } },
+  'Asia/Tokyo': { label: 'Tokyo', coordinates: { lat: 35.6762, lng: 139.6503 } },
+  'Asia/Seoul': { label: 'Seoul', coordinates: { lat: 37.5665, lng: 126.978 } },
+  'Asia/Singapore': { label: 'Singapore', coordinates: { lat: 1.3521, lng: 103.8198 } },
+  'Asia/Hong_Kong': { label: 'Hong Kong', coordinates: { lat: 22.3193, lng: 114.1694 } },
+  'Asia/Bangkok': { label: 'Bangkok', coordinates: { lat: 13.7563, lng: 100.5018 } },
+  'Asia/Taipei': { label: 'Taipei', coordinates: { lat: 25.033, lng: 121.5654 } },
+  'Asia/Jakarta': { label: 'Jakarta', coordinates: { lat: -6.2088, lng: 106.8456 } },
+  'Asia/Kuala_Lumpur': { label: 'Kuala Lumpur', coordinates: { lat: 3.139, lng: 101.6869 } },
+  'Asia/Dubai': { label: 'Dubai', coordinates: { lat: 25.2048, lng: 55.2708 } },
+  'Europe/London': { label: 'London', coordinates: { lat: 51.5074, lng: -0.1278 } },
+  'Europe/Paris': { label: 'Paris', coordinates: { lat: 48.8566, lng: 2.3522 } },
+  'Europe/Berlin': { label: 'Berlin', coordinates: { lat: 52.52, lng: 13.405 } },
+  'Europe/Rome': { label: 'Rome', coordinates: { lat: 41.9028, lng: 12.4964 } },
+  'Europe/Madrid': { label: 'Madrid', coordinates: { lat: 40.4168, lng: -3.7038 } },
+  'America/New_York': { label: 'New York', coordinates: { lat: 40.7128, lng: -74.006 } },
+  'America/Los_Angeles': { label: 'Los Angeles', coordinates: { lat: 34.0522, lng: -118.2437 } },
+  'America/Chicago': { label: 'Chicago', coordinates: { lat: 41.8781, lng: -87.6298 } },
+  'America/Toronto': { label: 'Toronto', coordinates: { lat: 43.6532, lng: -79.3832 } },
+  'Australia/Sydney': { label: 'Sydney', coordinates: { lat: -33.8688, lng: 151.2093 } },
+  'Pacific/Auckland': { label: 'Auckland', coordinates: { lat: -36.8485, lng: 174.7633 } },
+};
+
+/**
+ * Instant, zero-permission approximate origin inferred from the browser's IANA timezone.
+ */
+export function getApproximateOriginFromTimezone(): { label: string; coordinates: Coordinates } | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && TIMEZONE_FALLBACK_ORIGINS[tz]) {
+      return TIMEZONE_FALLBACK_ORIGINS[tz];
+    }
+    // Try matching the city part of the IANA timezone (e.g. "Europe/Amsterdam" -> "amsterdam")
+    if (tz && tz.includes('/')) {
+      const cityPart = tz.split('/').pop()?.replace(/_/g, ' ').toLowerCase() || '';
+      if (WORLD_DESTINATIONS[cityPart]) {
+        return {
+          label: formatDestinationName(cityPart),
+          coordinates: WORLD_DESTINATIONS[cityPart],
+        };
+      }
+    }
+  } catch {
+    // Ignore Intl errors
+  }
+  return null;
+}
+
 export const POPULAR_DESTINATIONS = [
   { name: 'Manila', country: 'Philippines' },
   { name: 'Cebu', country: 'Philippines' },

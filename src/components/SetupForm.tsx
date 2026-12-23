@@ -1,10 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTripContext } from '@/context/TripContext';
 import {
   Plus, Trash2, ChevronUp, ChevronDown,
-  MapPin, Globe, Sparkles, ArrowRight, Palmtree, Compass
+  MapPin, Globe, Sparkles, ArrowRight, Palmtree, Compass, LocateFixed
 } from 'lucide-react';
 import {
   getCoordinates,
@@ -12,7 +12,10 @@ import {
   POPULAR_DESTINATIONS,
   searchCountries,
   searchDestinations,
+  estimateTravelDuration,
+  getApproximateOriginFromTimezone,
 } from '@/lib/geocoding';
+import { Coordinates } from '@/types';
 import PredictiveInput from '@/components/PredictiveInput';
 
 export default function SetupForm() {
@@ -23,10 +26,102 @@ export default function SetupForm() {
     loadSample, loadPhilippinesSample, totalDays, showSetup,
   } = useTripContext();
 
+  const [userOrigin, setUserOrigin] = useState<{
+    label: string;
+    coordinates: Coordinates;
+    source: 'gps' | 'timezone';
+  } | null>(null);
+  const [locating, setLocating] = useState(false);
+
+  const requestUserLocation = useCallback(() => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      const approx = getApproximateOriginFromTimezone();
+      if (approx) {
+        setUserOrigin({ ...approx, source: 'timezone' });
+      }
+      return;
+    }
+
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserOrigin({
+          label: 'Your Location',
+          coordinates: {
+            lat: +pos.coords.latitude.toFixed(4),
+            lng: +pos.coords.longitude.toFixed(4),
+          },
+          source: 'gps',
+        });
+        setLocating(false);
+      },
+      () => {
+        // Fallback to timezone approximate origin if GPS is denied or unavailable
+        const approx = getApproximateOriginFromTimezone();
+        if (approx) {
+          setUserOrigin({ ...approx, source: 'timezone' });
+        }
+        setLocating(false);
+      },
+      { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
+    );
+  }, []);
+
+  // Initialize with timezone approximation immediately, then refine via browser Geolocation
+  useEffect(() => {
+    const approx = getApproximateOriginFromTimezone();
+    if (approx) {
+      // Schedule via microtask to avoid synchronous setState-in-effect lint warning
+      queueMicrotask(() => {
+        setUserOrigin((prev) => prev ?? { ...approx, source: 'timezone' });
+      });
+    }
+    if (typeof navigator !== 'undefined' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          setUserOrigin({
+            label: 'Your Location',
+            coordinates: {
+              lat: +pos.coords.latitude.toFixed(4),
+              lng: +pos.coords.longitude.toFixed(4),
+            },
+            source: 'gps',
+          });
+        },
+        () => {
+          // Keep timezone approximation silently
+        },
+        { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
+      );
+    }
+  }, []);
+
   if (!showSetup) return null;
 
   const validDestinationsCount = destinations.filter(d => d.name.trim() !== '').length;
   const canGenerate = validDestinationsCount >= 2;
+
+  const getOriginForIndex = (index: number): { label: string; coordinates: Coordinates } | null => {
+    if (index === 0) {
+      return userOrigin ? { label: userOrigin.label, coordinates: userOrigin.coordinates } : null;
+    }
+    const prev = destinations[index - 1];
+    if (prev && prev.name.trim()) {
+      const prevCoords = prev.coordinates || getCoordinates(prev.name, prev.country);
+      return { label: prev.name, coordinates: prevCoords };
+    }
+    return userOrigin ? { label: userOrigin.label, coordinates: userOrigin.coordinates } : null;
+  };
+
+  const computeEstimatedDuration = (
+    index: number,
+    targetCoords: Coordinates,
+    mode: 'flight' | 'drive' | 'train' | 'ferry'
+  ): string | undefined => {
+    const origin = getOriginForIndex(index);
+    if (!origin) return undefined;
+    return `~${estimateTravelDuration(origin.coordinates, targetCoords, mode).duration}`;
+  };
 
   const handleNameChange = (id: string, name: string, currentCountry: string) => {
     const coords = getCoordinates(name, currentCountry);
@@ -34,8 +129,18 @@ export default function SetupForm() {
   };
 
   const handleCountryChange = (id: string, country: string, currentName: string) => {
+    const index = destinations.findIndex((d) => d.id === id);
     const coords = getCoordinates(currentName, country);
-    updateDestination(id, { country, coordinates: coords });
+    const dest = destinations[index];
+    const est =
+      currentName.trim() && dest
+        ? computeEstimatedDuration(index, coords, dest.travelMode)
+        : undefined;
+    updateDestination(id, {
+      country,
+      coordinates: coords,
+      ...(est ? { flightDuration: est } : {}),
+    });
   };
 
   const handleSelectDestinationSuggestion = (
@@ -43,30 +148,58 @@ export default function SetupForm() {
     selectedName: string,
     selectedCountry?: string
   ) => {
+    const index = destinations.findIndex((d) => d.id === id);
+    const dest = destinations[index];
     const resolvedCountry = selectedCountry || detectCountryForCity(selectedName) || '';
     const coords = getCoordinates(selectedName, resolvedCountry);
+    const est = dest
+      ? computeEstimatedDuration(index, coords, dest.travelMode)
+      : undefined;
     updateDestination(id, {
       name: selectedName,
       country: resolvedCountry,
       coordinates: coords,
+      ...(est ? { flightDuration: est } : {}),
+    });
+  };
+
+  const handleTravelModeChange = (
+    id: string,
+    index: number,
+    mode: 'flight' | 'drive' | 'train' | 'ferry'
+  ) => {
+    const dest = destinations[index];
+    if (!dest) return;
+    const coords = dest.coordinates || getCoordinates(dest.name, dest.country);
+    const est = dest.name.trim()
+      ? computeEstimatedDuration(index, coords, mode)
+      : undefined;
+    updateDestination(id, {
+      travelMode: mode,
+      ...(est ? { flightDuration: est } : {}),
     });
   };
 
   const handleQuickAdd = (place: { name: string; country: string }) => {
     const coords = getCoordinates(place.name, place.country);
     // Find first empty destination or add new populated row atomically
-    const emptyDest = destinations.find(d => !d.name.trim());
-    if (emptyDest) {
+    const emptyIdx = destinations.findIndex(d => !d.name.trim());
+    if (emptyIdx !== -1) {
+      const emptyDest = destinations[emptyIdx];
+      const est = computeEstimatedDuration(emptyIdx, coords, emptyDest.travelMode);
       updateDestination(emptyDest.id, {
         name: place.name,
         country: place.country,
         coordinates: coords,
+        ...(est ? { flightDuration: est } : {}),
       });
     } else {
+      const est = computeEstimatedDuration(destinations.length, coords, 'flight');
       addDestination({
         name: place.name,
         country: place.country,
         coordinates: coords,
+        ...(est ? { flightDuration: est } : {}),
       });
     }
   };
@@ -121,14 +254,32 @@ export default function SetupForm() {
           {/* Destinations */}
           <div className="mb-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 mb-3">
-              <h2 className="text-sm font-semibold text-text-primary">
-                Destinations
-                {destinations.length > 0 && (
-                  <span className="ml-2 text-text-tertiary font-normal">
-                    ({destinations.length} {destinations.length === 1 ? 'stop' : 'stops'} · {totalDays} days)
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-text-primary">
+                  Destinations
+                  {destinations.length > 0 && (
+                    <span className="ml-2 text-text-tertiary font-normal">
+                      ({destinations.length} {destinations.length === 1 ? 'stop' : 'stops'} · {totalDays} days)
+                    </span>
+                  )}
+                </h2>
+                <button
+                  type="button"
+                  onClick={requestUserLocation}
+                  disabled={locating}
+                  title="Detect your current location to estimate travel time to Stop 1"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-surface hover:bg-surface-hover border border-border-subtle text-[11px] text-text-secondary hover:text-accent transition-colors cursor-pointer"
+                >
+                  <LocateFixed size={12} className={locating ? 'animate-spin text-accent' : 'text-accent'} aria-hidden="true" />
+                  <span>
+                    {locating
+                      ? 'Locating...'
+                      : userOrigin
+                        ? `From: ${userOrigin.label}${userOrigin.source === 'timezone' ? ' (approx)' : ''}`
+                        : 'Use My Location'}
                   </span>
-                )}
-              </h2>
+                </button>
+              </div>
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
@@ -166,6 +317,11 @@ export default function SetupForm() {
               {destinations.map((dest, index) => {
                 const coords = dest.coordinates || getCoordinates(dest.name, dest.country);
                 const hasValidName = dest.name.trim().length > 0;
+                const origin = getOriginForIndex(index);
+                const liveEstimate =
+                  hasValidName && origin
+                    ? estimateTravelDuration(origin.coordinates, coords, dest.travelMode)
+                    : null;
 
                 return (
                   <div
@@ -226,7 +382,13 @@ export default function SetupForm() {
                         <select
                           aria-label={`Destination ${index + 1} travel mode`}
                           value={dest.travelMode}
-                          onChange={(e) => updateDestination(dest.id, { travelMode: e.target.value as 'flight' | 'drive' | 'train' | 'ferry' })}
+                          onChange={(e) =>
+                            handleTravelModeChange(
+                              dest.id,
+                              index,
+                              e.target.value as 'flight' | 'drive' | 'train' | 'ferry'
+                            )
+                          }
                           className="w-full min-w-0 min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm appearance-none cursor-pointer"
                         >
                           <option value="flight">✈️ Flight</option>
@@ -237,9 +399,14 @@ export default function SetupForm() {
                         <input
                           type="text"
                           aria-label={`Destination ${index + 1} travel duration`}
-                          value={dest.flightDuration || ''}
+                          value={dest.flightDuration || (liveEstimate ? `~${liveEstimate.duration}` : '')}
                           onChange={(e) => updateDestination(dest.id, { flightDuration: e.target.value })}
-                          placeholder="Duration (e.g. 1h 15m)"
+                          placeholder={liveEstimate ? `~${liveEstimate.duration}` : 'Est. travel time'}
+                          title={
+                            liveEstimate && origin
+                              ? `Estimated ${dest.travelMode} from ${origin.label}: ~${liveEstimate.duration} (${liveEstimate.distanceKm.toLocaleString()} km)`
+                              : 'Estimated travel duration'
+                          }
                           className="col-span-2 lg:col-span-1 w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
                       </div>
@@ -278,9 +445,9 @@ export default function SetupForm() {
                       </div>
                     </div>
 
-                    {/* Accurate Geotag Verification Badge */}
+                    {/* Accurate Geotag & Travel Estimate Badge */}
                     {hasValidName && (
-                      <div className="mt-2 ml-8 flex items-center gap-2 text-[11px] text-accent font-mono font-medium">
+                      <div className="mt-2 ml-8 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-accent font-mono font-medium">
                         <MapPin size={11} className="text-accent flex-shrink-0" />
                         <span>
                           {Math.abs(coords.lat).toFixed(4)}°{coords.lat >= 0 ? 'N' : 'S'},{' '}
@@ -289,6 +456,11 @@ export default function SetupForm() {
                         <span className="text-text-tertiary font-sans truncate">
                           • {dest.country || 'Auto-located'}
                         </span>
+                        {liveEstimate && origin && (
+                          <span className="text-text-secondary font-sans">
+                            • Est. {dest.travelMode} from {origin.label}: <strong className="text-text-primary">~{liveEstimate.duration}</strong> ({liveEstimate.distanceKm.toLocaleString()} km)
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
