@@ -1,69 +1,138 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
+import { TripProvider, useTripContext } from '@/context/TripContext';
+import SetupForm from '@/components/SetupForm';
+import ItineraryPanel from '@/components/ItineraryPanel';
+import TimelineScrubber from '@/components/TimelineScrubber';
+import AnimatedDestinationBackdrop from '@/components/AnimatedDestinationBackdrop';
+import { PanelLeftClose, PanelLeft } from 'lucide-react';
+
+// Dynamic import for the 3D Globe to avoid SSR issues with Three.js
+const Globe3D = dynamic(() => import('@/components/Globe3D'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center bg-background">
+      <div className="text-center">
+        <div className="w-12 h-12 rounded-full border-2 border-accent/30 border-t-accent animate-spin mx-auto mb-4" />
+        <p className="text-text-tertiary text-sm">Loading 3D Globe...</p>
+      </div>
+    </div>
+  ),
+});
+
+// Dynamic import for high-resolution Satellite City View (Leaflet)
+const SatelliteCityView = dynamic(() => import('@/components/SatelliteCityView'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center bg-black">
+      <div className="text-center">
+        <div className="w-10 h-10 rounded-full border-2 border-sky-400/30 border-t-sky-400 animate-spin mx-auto mb-3" />
+        <p className="text-sky-300 text-xs font-mono">Zooming into Street-Level Satellite View...</p>
+      </div>
+    </div>
+  ),
+});
+
+function TripApp() {
+  const {
+    showSetup, legs, panelState, setPanelState,
+    isCityView, setIsCityView, activeLegId
+  } = useTripContext();
+  // Track whether the globe has ever been shown so we can keep it
+  // mounted once created (avoids removeChild errors on re-render)
+  const [globeReady, setGlobeReady] = useState(false);
+
+  const activeLeg = legs.find((l) => l.id === activeLegId) || legs[0];
+
+  useEffect(() => {
+    if (!showSetup && legs.length > 0) {
+      setGlobeReady(true);
+    }
+  }, [showSetup, legs]);
+
+  return (
+    <div className="relative w-screen h-screen overflow-hidden bg-[#040811]">
+      {/* Globe view — Smooth cross-fade and scale transition */}
+      <div
+        className={`absolute inset-0 flex flex-col bg-background overflow-hidden transition-all duration-700 ease-in-out ${
+          showSetup
+            ? 'opacity-0 scale-105 pointer-events-none'
+            : 'opacity-100 scale-100 pointer-events-auto'
+        }`}
+        aria-hidden={showSetup}
+      >
+        {/* Main split view */}
+        <div className="flex-1 flex overflow-hidden relative">
+          {/* 3D Globe / Satellite City View Container */}
+          <div className="flex-1 relative overflow-hidden">
+            {globeReady && <Globe3D />}
+
+            {/* High-Resolution Satellite Aerial City View Overlay */}
+            {isCityView && activeLeg && (
+              <div className="absolute inset-0 z-20">
+                <SatelliteCityView
+                  leg={activeLeg}
+                  onExitToOrbit={() => setIsCityView(false)}
+                />
+              </div>
+            )}
+
+            {/* Panel toggle with smooth hover & scale */}
+            <button
+              onClick={() => setPanelState(panelState === 'collapsed' ? 'expanded' : 'collapsed')}
+              className="absolute top-6 right-6 z-30 glass rounded-xl p-2.5 hover:bg-surface-hover text-white transition-all duration-300 hover:scale-105 active:scale-95 shadow-xl cursor-pointer"
+              title={panelState === 'collapsed' ? 'Show itinerary' : 'Hide itinerary'}
+            >
+              {panelState === 'collapsed' ? <PanelLeft size={18} /> : <PanelLeftClose size={18} />}
+            </button>
+          </div>
+
+          {/* Itinerary sidebar - Silky smooth slide & width transition */}
+          <div
+            className={`border-border-subtle bg-background flex flex-col overflow-hidden transition-all duration-500 ease-in-out ${
+              panelState === 'collapsed'
+                ? 'w-0 max-w-0 opacity-0 translate-x-8 border-l-0 pointer-events-none'
+                : 'w-[420px] max-w-[45vw] opacity-100 translate-x-0 border-l'
+            }`}
+          >
+            <div className="w-[420px] max-w-[45vw] h-full flex flex-col">
+              <ItineraryPanel />
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom timeline with smooth slide */}
+        <div className="transition-transform duration-500 ease-out">
+          <TimelineScrubber />
+        </div>
+      </div>
+
+      {/* Setup form with Animated Destination Backdrop — Smooth cross-fade and scale */}
+      <div
+        className={`absolute inset-0 overflow-y-auto overflow-x-hidden bg-[#040811] transition-all duration-700 ease-in-out ${
+          showSetup
+            ? 'opacity-100 scale-100 pointer-events-auto z-40'
+            : 'opacity-0 scale-95 pointer-events-none -z-10'
+        }`}
+      >
+        {/* Animated collection of travel destinations as backdraft */}
+        <AnimatedDestinationBackdrop />
+
+        {/* Setup Form Container */}
+        <div className="relative z-10">
+          <SetupForm />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <TripProvider>
+      <TripApp />
+    </TripProvider>
   );
 }

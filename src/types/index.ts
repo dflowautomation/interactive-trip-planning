@@ -10,11 +10,19 @@ export interface BookingLink {
   provider?: string;
 }
 
+export interface ActivityLink {
+  label: string;
+  url: string;
+  type: 'website' | 'photo' | 'hotel' | 'menu' | 'map' | 'ticket';
+  provider?: string;
+}
+
 export interface DayActivity {
   time: string;
   title: string;
   description: string;
   icon?: string;
+  links: ActivityLink[];
 }
 
 export interface WeatherInfo {
@@ -75,6 +83,7 @@ export interface DestinationInput {
   flightDuration?: string;
   travelMode: 'flight' | 'drive' | 'train' | 'ferry';
   notes?: string;
+  coordinates?: Coordinates;
 }
 
 export type ViewMode = 'globe' | 'map';
