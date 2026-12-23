@@ -410,49 +410,256 @@ const CITY_TO_COUNTRY: Record<string, string> = {
   'tagbilaran': 'Philippines', 'baguio': 'Philippines', 'davao': 'Philippines',
   'davao city': 'Philippines', 'vigan': 'Philippines', 'tagaytay': 'Philippines',
   'batanes': 'Philippines', 'basco': 'Philippines', 'iloilo': 'Philippines',
-  'bacolod': 'Philippines', 'sagada': 'Philippines', 'angeles': 'Philippines',
-  'clark': 'Philippines', 'subic': 'Philippines', 'moalboal': 'Philippines',
-  'dumaguete': 'Philippines', 'siquijor': 'Philippines', 'bicol': 'Philippines',
-  'legazpi': 'Philippines', 'mayon': 'Philippines', 'batangas': 'Philippines',
-  'la union': 'Philippines', 'san juan la union': 'Philippines', 'zamboanga': 'Philippines',
-  'cagayan de oro': 'Philippines',
+  'iloilo city': 'Philippines', 'bacolod': 'Philippines', 'sagada': 'Philippines',
+  'angeles': 'Philippines', 'clark': 'Philippines', 'subic': 'Philippines',
+  'moalboal': 'Philippines', 'dumaguete': 'Philippines', 'siquijor': 'Philippines',
+  'bicol': 'Philippines', 'legazpi': 'Philippines', 'mayon': 'Philippines',
+  'batangas': 'Philippines', 'la union': 'Philippines', 'san juan la union': 'Philippines',
+  'zamboanga': 'Philippines', 'cagayan de oro': 'Philippines',
 
   // Japan
   'tokyo': 'Japan', 'kyoto': 'Japan', 'osaka': 'Japan', 'sapporo': 'Japan',
   'hiroshima': 'Japan', 'fukuoka': 'Japan', 'okinawa': 'Japan',
 
-  // USA
-  'san francisco': 'USA', 'new york': 'USA', 'los angeles': 'USA', 'las vegas': 'USA',
-  'seattle': 'USA', 'chicago': 'USA', 'miami': 'USA', 'orlando': 'USA',
-  'honolulu': 'USA', 'maui': 'USA', 'yosemite': 'USA', 'zion': 'USA',
-  'grand canyon': 'USA', 'yellowstone': 'USA',
+  // East & Southeast Asia
+  'seoul': 'South Korea', 'busan': 'South Korea', 'jeju': 'South Korea',
+  'taipei': 'Taiwan', 'kaohsiung': 'Taiwan',
+  'hong kong': 'Hong Kong', 'macau': 'Macau',
+  'beijing': 'China', 'shanghai': 'China', 'guangzhou': 'China', 'shenzhen': 'China', 'chengdu': 'China',
+  'bangkok': 'Thailand', 'phuket': 'Thailand', 'chiang mai': 'Thailand', 'koh samui': 'Thailand', 'krabi': 'Thailand',
+  'singapore': 'Singapore',
+  'kuala lumpur': 'Malaysia', 'penang': 'Malaysia', 'langkawi': 'Malaysia', 'kotakinabalu': 'Malaysia',
+  'jakarta': 'Indonesia', 'bali': 'Indonesia', 'ubud': 'Indonesia', 'yogyakarta': 'Indonesia', 'lombok': 'Indonesia', 'komodo': 'Indonesia',
+  'hanoi': 'Vietnam', 'ho chi minh city': 'Vietnam', 'da nang': 'Vietnam', 'hoi an': 'Vietnam', 'ha long bay': 'Vietnam',
+  'siem reap': 'Cambodia', 'phnom penh': 'Cambodia',
+  'luang prabang': 'Laos', 'vientiane': 'Laos', 'yangon': 'Myanmar',
+  'mumbai': 'India', 'new delhi': 'India', 'delhi': 'India', 'bengaluru': 'India', 'jaipur': 'India', 'goa': 'India',
+  'colombo': 'Sri Lanka', 'kathmandu': 'Nepal', 'male': 'Maldives', 'maldives': 'Maldives',
+
+  // Middle East
+  'dubai': 'United Arab Emirates', 'abu dhabi': 'United Arab Emirates', 'doha': 'Qatar',
+  'riyadh': 'Saudi Arabia', 'jeddah': 'Saudi Arabia', 'muscat': 'Oman',
+  'amman': 'Jordan', 'petra': 'Jordan', 'tel aviv': 'Israel', 'jerusalem': 'Israel',
+  'istanbul': 'Turkey', 'cappadocia': 'Turkey',
 
   // Europe
-  'london': 'UK', 'edinburgh': 'UK', 'paris': 'France', 'nice': 'France',
-  'rome': 'Italy', 'florence': 'Italy', 'venice': 'Italy', 'milan': 'Italy',
-  'madrid': 'Spain', 'barcelona': 'Spain', 'seville': 'Spain', 'ibiza': 'Spain',
-  'lisbon': 'Portugal', 'porto': 'Portugal', 'amsterdam': 'Netherlands',
-  'berlin': 'Germany', 'munich': 'Germany', 'vienna': 'Austria', 'zurich': 'Switzerland',
-  'prague': 'Czech Republic', 'budapest': 'Hungary', 'athens': 'Greece', 'santorini': 'Greece',
+  'london': 'United Kingdom', 'edinburgh': 'United Kingdom', 'manchester': 'United Kingdom',
+  'dublin': 'Ireland',
+  'paris': 'France', 'nice': 'France', 'lyon': 'France', 'marseille': 'France',
+  'rome': 'Italy', 'florence': 'Italy', 'venice': 'Italy', 'milan': 'Italy', 'naples': 'Italy',
+  'madrid': 'Spain', 'barcelona': 'Spain', 'seville': 'Spain', 'valencia': 'Spain', 'mallorca': 'Spain', 'ibiza': 'Spain',
+  'lisbon': 'Portugal', 'porto': 'Portugal',
+  'amsterdam': 'Netherlands', 'rotterdam': 'Netherlands', 'brussels': 'Belgium',
+  'berlin': 'Germany', 'munich': 'Germany', 'frankfurt': 'Germany', 'hamburg': 'Germany',
+  'vienna': 'Austria', 'salzburg': 'Austria',
+  'zurich': 'Switzerland', 'geneva': 'Switzerland', 'interlaken': 'Switzerland',
+  'prague': 'Czech Republic', 'budapest': 'Hungary', 'warsaw': 'Poland', 'krakow': 'Poland',
+  'athens': 'Greece', 'santorini': 'Greece', 'mykonos': 'Greece', 'crete': 'Greece',
+  'copenhagen': 'Denmark', 'stockholm': 'Sweden', 'oslo': 'Norway', 'helsinki': 'Finland', 'reykjavik': 'Iceland',
 
-  // Asia & World
-  'singapore': 'Singapore', 'kuala lumpur': 'Malaysia', 'penang': 'Malaysia',
-  'bangkok': 'Thailand', 'phuket': 'Thailand', 'chiang mai': 'Thailand',
-  'bali': 'Indonesia', 'jakarta': 'Indonesia', 'seoul': 'South Korea', 'busan': 'South Korea',
-  'taipei': 'Taiwan', 'hong kong': 'Hong Kong', 'hanoi': 'Vietnam', 'da nang': 'Vietnam',
-  'ho chi minh city': 'Vietnam', 'dubai': 'UAE', 'abu dhabi': 'UAE', 'doha': 'Qatar',
-  'sydney': 'Australia', 'melbourne': 'Australia', 'auckland': 'New Zealand',
+  // Americas
+  'new york': 'United States', 'new york city': 'United States', 'san francisco': 'United States',
+  'los angeles': 'United States', 'las vegas': 'United States', 'seattle': 'United States',
+  'chicago': 'United States', 'miami': 'United States', 'orlando': 'United States',
+  'washington dc': 'United States', 'boston': 'United States', 'denver': 'United States',
+  'san diego': 'United States', 'honolulu': 'United States', 'maui': 'United States',
+  'anchorage': 'United States', 'yosemite': 'United States', 'zion': 'United States',
+  'bryce canyon': 'United States', 'grand canyon': 'United States', 'yellowstone': 'United States',
+  'glacier': 'United States', 'joshua tree': 'United States', 'death valley': 'United States',
+  'arches': 'United States', 'canyonlands': 'United States', 'acadia': 'United States',
+  'great smoky mountains': 'United States', 'olympic': 'United States', 'mount rainier': 'United States',
+  'vancouver': 'Canada', 'toronto': 'Canada', 'montreal': 'Canada', 'banff': 'Canada',
+  'mexico city': 'Mexico', 'cancun': 'Mexico', 'tulum': 'Mexico', 'havana': 'Cuba',
+  'san jose cr': 'Costa Rica', 'panama city': 'Panama',
+  'rio de janeiro': 'Brazil', 'sao paulo': 'Brazil', 'buenos aires': 'Argentina',
+  'santiago': 'Chile', 'lima': 'Peru', 'cusco': 'Peru', 'machu picchu': 'Peru',
+  'bogota': 'Colombia', 'medellin': 'Colombia', 'cartagena': 'Colombia',
+  'quito': 'Ecuador', 'galapagos': 'Ecuador',
+
+  // Oceania
+  'sydney': 'Australia', 'melbourne': 'Australia', 'brisbane': 'Australia', 'perth': 'Australia', 'cairns': 'Australia',
+  'auckland': 'New Zealand', 'queenstown': 'New Zealand', 'fiji': 'Fiji', 'bora bora': 'French Polynesia',
+
+  // Africa
+  'cairo': 'Egypt', 'alexandria': 'Egypt', 'marrakech': 'Morocco', 'casablanca': 'Morocco',
+  'cape town': 'South Africa', 'johannesburg': 'South Africa', 'nairobi': 'Kenya', 'zanzibar': 'Tanzania',
 };
+
+const DISPLAY_NAME_OVERRIDES: Record<string, string> = {
+  'washington dc': 'Washington, D.C.',
+  'san jose cr': 'San Jose',
+  'kotakinabalu': 'Kota Kinabalu',
+  'cagayan de oro': 'Cagayan de Oro',
+  'rio de janeiro': 'Rio de Janeiro',
+  'sao paulo': 'São Paulo',
+  'ho chi minh city': 'Ho Chi Minh City',
+  'ha long bay': 'Ha Long Bay',
+  'new york city': 'New York City',
+  'san juan la union': 'San Juan, La Union',
+};
+
+function formatDestinationName(key: string): string {
+  if (DISPLAY_NAME_OVERRIDES[key]) return DISPLAY_NAME_OVERRIDES[key];
+  return key
+    .split(' ')
+    .map((word) => (word.length > 0 ? word[0].toUpperCase() + word.slice(1) : word))
+    .join(' ');
+}
+
+export interface DestinationSuggestion {
+  name: string;
+  country: string;
+  coordinates: Coordinates;
+}
+
+// Deduplicated, sorted global country list (combining countryData.json + common travel nations)
+const EXTRA_COUNTRIES = [
+  'United States', 'United Kingdom', 'United Arab Emirates', 'South Korea',
+  'France', 'Denmark', 'Israel', 'Singapore', 'Hong Kong', 'Macau',
+  'Maldives', 'Czech Republic', 'French Polynesia', 'Taiwan', 'Laos',
+];
+
+const COUNTRY_NAME_ALIASES: Record<string, string> = {
+  'usa': 'United States',
+  'us': 'United States',
+  'uk': 'United Kingdom',
+  'uae': 'United Arab Emirates',
+  'ph': 'Philippines',
+  'jp': 'Japan',
+  'kr': 'South Korea',
+  'sg': 'Singapore',
+  'hk': 'Hong Kong',
+  'nz': 'New Zealand',
+  'au': 'Australia',
+  'ca': 'Canada',
+  'fr': 'France',
+  'de': 'Germany',
+  'it': 'Italy',
+  'es': 'Spain',
+  'ch': 'Switzerland',
+  'nl': 'Netherlands',
+  'th': 'Thailand',
+  'vn': 'Vietnam',
+  'id': 'Indonesia',
+  'my': 'Malaysia',
+};
+
+export const ALL_COUNTRIES: string[] = (() => {
+  const set = new Set<string>(EXTRA_COUNTRIES);
+  for (const info of Object.values(COUNTRIES)) {
+    if (info?.name && info.name.trim().length > 1) {
+      set.add(info.name.trim());
+    }
+  }
+  return Array.from(set).sort((a, b) => a.localeCompare(b));
+})();
+
+export const DESTINATION_CATALOG: DestinationSuggestion[] = Object.entries(WORLD_DESTINATIONS)
+  .map(([key, coordinates]) => ({
+    name: formatDestinationName(key),
+    country: CITY_TO_COUNTRY[key] || '',
+    coordinates,
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+/**
+ * Predictive country search: prioritizes prefix matches, then alias matches, then substring matches.
+ */
+export function searchCountries(query: string, limit = 8): string[] {
+  const q = cleanQuery(query);
+  if (!q) {
+    return ['Philippines', 'Japan', 'United States', 'France', 'Italy', 'United Kingdom', 'Thailand', 'Singapore'].slice(0, limit);
+  }
+
+  const prefixMatches: string[] = [];
+  const wordMatches: string[] = [];
+  const containsMatches: string[] = [];
+  const seen = new Set<string>();
+
+  // Check alias first (e.g. "us" -> United States, "uk" -> United Kingdom)
+  for (const [alias, canonical] of Object.entries(COUNTRY_NAME_ALIASES)) {
+    if (alias.startsWith(q) && !seen.has(canonical)) {
+      prefixMatches.push(canonical);
+      seen.add(canonical);
+    }
+  }
+
+  for (const country of ALL_COUNTRIES) {
+    if (seen.has(country)) continue;
+    const norm = cleanQuery(country);
+    if (norm.startsWith(q)) {
+      prefixMatches.push(country);
+      seen.add(country);
+    } else if (norm.split(' ').some((w) => w.startsWith(q))) {
+      wordMatches.push(country);
+      seen.add(country);
+    } else if (norm.includes(q)) {
+      containsMatches.push(country);
+      seen.add(country);
+    }
+  }
+
+  return [...prefixMatches, ...wordMatches, ...containsMatches].slice(0, limit);
+}
+
+/**
+ * Predictive destination (city, island, or park) search:
+ * prioritizes prefix matches so typing the first few letters surfaces matching places immediately.
+ */
+export function searchDestinations(
+  query: string,
+  countryHint?: string,
+  limit = 8
+): DestinationSuggestion[] {
+  const q = cleanQuery(query);
+  const normHint = countryHint ? cleanQuery(countryHint) : '';
+
+  if (!q) {
+    if (normHint) {
+      const inCountry = DESTINATION_CATALOG.filter((d) => cleanQuery(d.country).includes(normHint));
+      if (inCountry.length > 0) return inCountry.slice(0, limit);
+    }
+    return POPULAR_DESTINATIONS.slice(0, limit).map((p) => ({
+      name: p.name,
+      country: p.country,
+      coordinates: getCoordinates(p.name, p.country),
+    }));
+  }
+
+  const scored: { item: DestinationSuggestion; score: number }[] = [];
+
+  for (const item of DESTINATION_CATALOG) {
+    const normName = cleanQuery(item.name);
+    const words = normName.split(' ');
+    let score = 0;
+
+    if (normName === q) {
+      score = 100;
+    } else if (normName.startsWith(q)) {
+      score = 80;
+    } else if (words.some((w) => w.startsWith(q))) {
+      score = 60;
+    } else if (normName.includes(q)) {
+      score = 40;
+    } else {
+      continue;
+    }
+
+    if (normHint && cleanQuery(item.country).includes(normHint)) {
+      score += 5;
+    }
+
+    scored.push({ item, score });
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name));
+  return scored.slice(0, limit).map((s) => s.item);
+}
 
 export function detectCountryForCity(cityName: string): string | null {
   const norm = cleanQuery(cityName);
-  if (CITY_TO_COUNTRY[norm]) return CITY_TO_COUNTRY[norm];
-  for (const [city, country] of Object.entries(CITY_TO_COUNTRY)) {
-    if (norm.includes(city) || city.includes(norm)) {
-      return country;
-    }
-  }
-  return null;
+  if (!norm) return null;
+  return CITY_TO_COUNTRY[norm] ?? null;
 }
 
 export const POPULAR_DESTINATIONS = [

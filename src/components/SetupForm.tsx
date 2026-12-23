@@ -6,7 +6,14 @@ import {
   Plus, Trash2, ChevronUp, ChevronDown,
   MapPin, Globe, Sparkles, ArrowRight, Palmtree, Compass
 } from 'lucide-react';
-import { getCoordinates, detectCountryForCity, POPULAR_DESTINATIONS } from '@/lib/geocoding';
+import {
+  getCoordinates,
+  detectCountryForCity,
+  POPULAR_DESTINATIONS,
+  searchCountries,
+  searchDestinations,
+} from '@/lib/geocoding';
+import PredictiveInput from '@/components/PredictiveInput';
 
 export default function SetupForm() {
   const {
@@ -22,15 +29,27 @@ export default function SetupForm() {
   const canGenerate = validDestinationsCount >= 2;
 
   const handleNameChange = (id: string, name: string, currentCountry: string) => {
-    const detectedCountry = detectCountryForCity(name);
-    const country = (!currentCountry.trim() && detectedCountry) ? detectedCountry : currentCountry;
-    const coords = getCoordinates(name, country);
-    updateDestination(id, { name, country, coordinates: coords });
+    const coords = getCoordinates(name, currentCountry);
+    updateDestination(id, { name, coordinates: coords });
   };
 
   const handleCountryChange = (id: string, country: string, currentName: string) => {
     const coords = getCoordinates(currentName, country);
     updateDestination(id, { country, coordinates: coords });
+  };
+
+  const handleSelectDestinationSuggestion = (
+    id: string,
+    selectedName: string,
+    selectedCountry?: string
+  ) => {
+    const resolvedCountry = selectedCountry || detectCountryForCity(selectedName) || '';
+    const coords = getCoordinates(selectedName, resolvedCountry);
+    updateDestination(id, {
+      name: selectedName,
+      country: resolvedCountry,
+      coordinates: coords,
+    });
   };
 
   const handleQuickAdd = (place: { name: string; country: string }) => {
@@ -162,19 +181,33 @@ export default function SetupForm() {
 
                       {/* Inputs — full width with zero horizontal overflow */}
                       <div className="flex-1 grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)_108px_132px_minmax(0,1.1fr)] gap-2 min-w-0">
-                        <input
-                          type="text"
-                          aria-label={`Destination ${index + 1} city or park`}
+                        <PredictiveInput
+                          ariaLabel={`Destination ${index + 1} city or park`}
                           value={dest.name}
-                          onChange={(e) => handleNameChange(dest.id, e.target.value, dest.country)}
+                          onChange={(val) => handleNameChange(dest.id, val, dest.country)}
+                          onSelect={(opt) =>
+                            handleSelectDestinationSuggestion(dest.id, opt.value, opt.sublabel)
+                          }
+                          options={searchDestinations(dest.name, dest.country, 8).map((item) => ({
+                            value: item.name,
+                            label: item.name,
+                            sublabel: item.country,
+                          }))}
+                          iconType="place"
                           placeholder="City, Island, or Park (e.g. Manila)"
-                          className="col-span-2 lg:col-span-1 w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
+                          wrapperClassName="col-span-2 lg:col-span-1"
+                          className="w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
-                        <input
-                          type="text"
-                          aria-label={`Destination ${index + 1} country`}
+                        <PredictiveInput
+                          ariaLabel={`Destination ${index + 1} country`}
                           value={dest.country}
-                          onChange={(e) => handleCountryChange(dest.id, e.target.value, dest.name)}
+                          onChange={(val) => handleCountryChange(dest.id, val, dest.name)}
+                          onSelect={(opt) => handleCountryChange(dest.id, opt.value, dest.name)}
+                          options={searchCountries(dest.country, 8).map((countryName) => ({
+                            value: countryName,
+                            label: countryName,
+                          }))}
+                          iconType="country"
                           placeholder="Country"
                           className="w-full min-w-0 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
