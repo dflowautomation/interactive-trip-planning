@@ -8,6 +8,7 @@ import ItineraryPanel from '@/components/ItineraryPanel';
 import TimelineScrubber from '@/components/TimelineScrubber';
 import AnimatedDestinationBackdrop from '@/components/AnimatedDestinationBackdrop';
 import ExportScheduleModal from '@/components/ExportScheduleModal';
+import AppTourGuide, { TourView } from '@/components/AppTourGuide';
 import { PanelLeftClose, PanelLeft, Share2 } from 'lucide-react';
 
 // Dynamic import for the 3D Globe to avoid SSR issues with Three.js
@@ -49,6 +50,7 @@ function TripApp() {
 
   const activeLeg = legs.find((l) => l.id === activeLegId) || legs[0];
   const isPanelOpen = panelState !== 'collapsed';
+  const currentTourView: TourView = showSetup ? 'setup' : isCityView ? 'satellite' : 'globe';
 
   useEffect(() => {
     if (!showSetup && legs.length > 0 && !globeReady) {
@@ -177,6 +179,9 @@ function TripApp() {
         pickedActivityKeys={pickedActivityKeys}
         initialTab={exportInitialTab}
       />
+
+      {/* Floating Website Tour & Controls Tutorial */}
+      <AppTourGuide currentView={currentTourView} />
     </div>
   );
 }
