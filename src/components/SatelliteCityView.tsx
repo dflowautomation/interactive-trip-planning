@@ -1,14 +1,26 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useMemo } from 'react';
-import { useTripContext } from '@/context/TripContext';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import type * as LeafletNS from 'leaflet';
 import { TripLeg } from '@/types';
 import {
-  Globe as GlobeIcon, Compass, ZoomIn, ZoomOut,
-  MapPin, Layers, ArrowLeft, Navigation, ExternalLink, Calendar,
-  Search, Ruler, Eye, User
+  ZoomIn, ZoomOut, MapPin, Layers, ArrowLeft, Navigation, ExternalLink,
+  Search, User
 } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
+
+interface LandmarkPoi {
+  id: string;
+  lat: number;
+  lng: number;
+  title: string;
+  type?: string;
+  category: string;
+  icon: string;
+  isReference?: boolean;
+}
+
+type LeafletContainer = HTMLDivElement & { _leaflet_id?: number };
 
 interface SatelliteCityViewProps {
   leg: TripLeg;
@@ -16,9 +28,8 @@ interface SatelliteCityViewProps {
 }
 
 export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityViewProps) {
-  const mapContainerRef = useRef<HTMLDivElement>(null);
-  const mapInstanceRef = useRef<L.Map | null>(null);
-  const { currentDay } = useTripContext();
+  const mapContainerRef = useRef<LeafletContainer>(null);
+  const mapInstanceRef = useRef<LeafletNS.Map | null>(null);
 
   // Current camera telemetry
   const [currentZoom, setCurrentZoom] = useState<number>(18);
@@ -34,22 +45,22 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
   });
 
   const [showLabels, setShowLabels] = useState<boolean>(true);
-  const [is3DMode, setIs3DMode] = useState<boolean>(true);
-  const [selectedPoi, setSelectedPoi] = useState<any | null>(null);
+  const [selectedPoi, setSelectedPoi] = useState<LandmarkPoi | null>(null);
   const [isExiting, setIsExiting] = useState<boolean>(false);
+  const labelsLayerRef = useRef<LeafletNS.TileLayer | null>(null);
 
   // In-city search state
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSearchOpen, setIsSearchOpen] = useState<boolean>(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
 
-  const handleExit = () => {
+  const handleExit = useCallback(() => {
     if (isExiting) return;
     setIsExiting(true);
     setTimeout(() => {
       onExitToOrbit();
     }, 420);
-  };
+  }, [isExiting, onExitToOrbit]);
 
   // POIs: Real-world landmarks inside this city view only (pure city places, no itinerary labels)
   const landmarks = useMemo(() => {
@@ -332,10 +343,10 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
     return `${toDMS(centerCoords.lat, true)} ${toDMS(centerCoords.lng, false)}`;
   }, [centerCoords]);
 
-  const markersGroupRef = useRef<any>(null);
+  const markersGroupRef = useRef<LeafletNS.LayerGroup | null>(null);
 
   // Helper to render POI markers into a Leaflet LayerGroup
-  const renderMarkers = (L: any, group: any, items: typeof landmarks) => {
+  const renderMarkers = useCallback((L: typeof LeafletNS, group: LeafletNS.LayerGroup, items: LandmarkPoi[]) => {
     if (!group) return;
     group.clearLayers();
 
@@ -364,7 +375,7 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
       });
       group.addLayer(marker);
     });
-  };
+  }, [setSelectedPoi]);
 
   // Initialize Leaflet satellite map safely once
   useEffect(() => {
@@ -377,13 +388,13 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
     if (mapInstanceRef.current) {
       try {
         mapInstanceRef.current.remove();
-      } catch (err) {
+      } catch {
         // ignore
       }
       mapInstanceRef.current = null;
     }
-    if ((container as any)._leaflet_id) {
-      delete (container as any)._leaflet_id;
+    if (container._leaflet_id) {
+      delete container._leaflet_id;
     }
 
     import('leaflet').then((leafletModule) => {
@@ -392,8 +403,8 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
 
       // Ensure no concurrent initialization
       if (mapInstanceRef.current) return;
-      if ((mapContainerRef.current as any)._leaflet_id) {
-        delete (mapContainerRef.current as any)._leaflet_id;
+      if (mapContainerRef.current._leaflet_id) {
+        delete mapContainerRef.current._leaflet_id;
       }
 
       const map = L.map(mapContainerRef.current, {
@@ -417,14 +428,15 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         }
       ).addTo(map);
 
-      // 2. Hybrid boundaries and labels layer
-      L.tileLayer(
+      // 2. Hybrid boundaries and labels layer (toggled via Labels button)
+      const labelsLayer = L.tileLayer(
         'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
         {
           maxZoom: 19,
           opacity: 0.85,
         }
       ).addTo(map);
+      labelsLayerRef.current = labelsLayer;
 
       // Create dedicated LayerGroup for markers
       const markerGroup = L.layerGroup().addTo(map);
@@ -452,15 +464,16 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
       if (mapInstanceRef.current) {
         try {
           mapInstanceRef.current.remove();
-        } catch (err) {
+        } catch {
           // ignore
         }
         mapInstanceRef.current = null;
       }
-      if (container && (container as any)._leaflet_id) {
-        delete (container as any)._leaflet_id;
+      if (container && container._leaflet_id) {
+        delete container._leaflet_id;
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Mount map once
 
   // Update center when destination changes
@@ -473,6 +486,18 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
     }
   }, [initialLat, initialLng]);
 
+  // Sync labels layer visibility when showLabels toggles
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const layer = labelsLayerRef.current;
+    if (!map || !layer) return;
+    if (showLabels) {
+      if (!map.hasLayer(layer)) layer.addTo(map);
+    } else {
+      if (map.hasLayer(layer)) map.removeLayer(layer);
+    }
+  }, [showLabels]);
+
   // Update markers when landmarks change without recreating the map
   useEffect(() => {
     if (!mapInstanceRef.current || !markersGroupRef.current) return;
@@ -482,7 +507,7 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         renderMarkers(L, markersGroupRef.current, landmarks);
       }
     });
-  }, [landmarks]);
+  }, [landmarks, renderMarkers]);
 
   const handleZoomIn = () => {
     if (mapInstanceRef.current) {
@@ -515,18 +540,20 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
       <div ref={mapContainerRef} className="w-full h-full z-0 cursor-grab active:cursor-grabbing" />
 
       {/* Top Left: Navigation & City View Search */}
-      <div className="absolute top-5 left-5 z-20 flex flex-col items-start gap-2.5 w-72 sm:w-80">
+      <div className="absolute top-3 left-3 sm:top-5 sm:left-5 z-20 flex flex-col items-start gap-2 w-[calc(100%-5.25rem)] max-w-[300px] sm:w-80 sm:max-w-none">
         {/* Back to Orbit Globe Button (Exit to Orbit label) */}
         <button
+          type="button"
           onClick={handleExit}
-          className="glass-strong rounded-2xl px-4 py-2.5 border border-white/20 hover:border-sky-400 text-white flex items-center gap-2.5 shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 group cursor-pointer"
+          aria-label="Exit to 3D planetary orbit view"
+          className="min-h-[44px] short:min-h-[38px] glass-strong rounded-2xl px-3.5 sm:px-4 py-2 border border-white/20 hover:border-sky-400 text-white flex items-center gap-2.5 shadow-2xl transition-all duration-300 hover:scale-105 active:scale-95 group cursor-pointer"
           title="Return to 3D Planetary Orbit"
         >
           <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-sky-600 to-emerald-400 flex items-center justify-center text-white shadow-md shadow-sky-500/20 group-hover:-translate-x-0.5 transition-transform">
             <ArrowLeft size={16} />
           </div>
           <div className="text-left">
-            <div className="text-[9px] uppercase font-bold tracking-wider text-sky-400">Exit to Orbit</div>
+            <div className="text-[9px] uppercase font-bold tracking-wider text-sky-400 short:hidden">Exit to Orbit</div>
             <div className="text-xs font-bold text-white flex items-center gap-1">
               <span>🌍 Planetary View</span>
             </div>
@@ -534,11 +561,12 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         </button>
 
         {/* Search Bar - Positioned Just Below Exit to Orbit Label */}
-        <div ref={searchContainerRef} className="w-full relative">
-          <div className="glass-strong rounded-2xl px-3.5 py-2 border border-white/20 hover:border-sky-400/60 focus-within:border-sky-400 shadow-2xl flex items-center gap-2 text-xs transition-all bg-slate-950/80 backdrop-blur-xl">
-            <Search size={14} className="text-sky-400 flex-shrink-0" />
+        <div ref={searchContainerRef} className="w-full relative short:hidden">
+          <div className="glass-strong rounded-2xl px-3.5 py-2 min-h-[44px] border border-white/20 hover:border-sky-400/60 focus-within:border-sky-400 shadow-2xl flex items-center gap-2 text-xs transition-all bg-slate-950/80 backdrop-blur-xl">
+            <Search size={14} className="text-sky-400 flex-shrink-0" aria-hidden="true" />
             <input
               type="text"
+              aria-label={`Search places in ${leg.destination.name}`}
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -546,15 +574,17 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
               }}
               onFocus={() => setIsSearchOpen(true)}
               placeholder={`Search places in ${leg.destination.name}...`}
-              className="w-full bg-transparent text-white placeholder:text-slate-400 focus:outline-none text-xs"
+              className="w-full bg-transparent text-white placeholder:text-slate-300 focus:outline-none text-xs"
             />
             {searchQuery && (
               <button
+                type="button"
                 onClick={() => {
                   setSearchQuery('');
                   setIsSearchOpen(false);
                 }}
-                className="text-slate-400 hover:text-white p-0.5 text-xs transition-colors cursor-pointer"
+                aria-label="Clear city search"
+                className="text-slate-300 hover:text-white p-1 text-xs transition-colors cursor-pointer"
                 title="Clear search"
               >
                 ✕
@@ -563,35 +593,36 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
           </div>
 
           {/* Scope indicator: City view only */}
-          <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-slate-400">
-            <span className="flex items-center gap-1 text-sky-300 font-mono">
-              <MapPin size={9} className="text-sky-400" />
-              <span>{leg.destination.name} places only</span>
+          <div className="flex items-center justify-between px-2 pt-1 text-[10px] text-slate-300">
+            <span className="flex items-center gap-1 text-sky-300 font-mono truncate">
+              <MapPin size={9} className="text-sky-400 flex-shrink-0" />
+              <span className="truncate">{leg.destination.name} places</span>
             </span>
-            <span className="font-mono text-[9px] text-slate-500">
+            <span className="font-mono text-[9px] text-slate-300 flex-shrink-0 ml-2">
               {filteredLandmarks.length} in city
             </span>
           </div>
 
           {/* Search Results Dropdown */}
           {isSearchOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 glass-strong rounded-2xl border border-white/20 shadow-2xl overflow-hidden max-h-64 overflow-y-auto z-40 bg-slate-950/95 backdrop-blur-2xl animate-smooth-in">
-              <div className="p-2.5 border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+            <div className="absolute top-full left-0 right-0 mt-1.5 glass-strong rounded-2xl border border-white/20 shadow-2xl overflow-hidden max-h-56 sm:max-h-64 overflow-y-auto z-40 bg-slate-950/95 backdrop-blur-2xl animate-smooth-in">
+              <div className="p-2.5 border-b border-white/10 text-[10px] font-bold uppercase tracking-wider text-slate-300 flex items-center justify-between">
                 <span>Places in {leg.destination.name}</span>
                 <span className="text-[9px] text-emerald-400 font-normal">City View Scope</span>
               </div>
 
               {filteredLandmarks.length === 0 ? (
-                <div className="p-3 text-center text-xs text-slate-400">
-                  No places found inside {leg.destination.name} for "{searchQuery}"
+                <div className="p-3 text-center text-xs text-slate-300">
+                  No places found inside {leg.destination.name} for &ldquo;{searchQuery}&rdquo;
                 </div>
               ) : (
                 <div className="py-1">
                   {filteredLandmarks.map((place) => (
                     <button
+                      type="button"
                       key={place.id}
                       onClick={() => handleSelectSearchedPlace(place)}
-                      className="w-full px-3 py-2 text-left hover:bg-sky-500/20 flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer group"
+                      className="w-full min-h-[42px] px-3 py-2 text-left hover:bg-sky-500/20 flex items-center justify-between gap-2 text-xs transition-colors cursor-pointer group"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="text-base flex-shrink-0 group-hover:scale-110 transition-transform">
@@ -601,12 +632,12 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
                           <div className="font-semibold text-white truncate text-xs group-hover:text-sky-300 transition-colors">
                             {place.title}
                           </div>
-                          <div className="text-[10px] text-slate-400 font-mono truncate">
+                          <div className="text-[10px] text-slate-300 font-mono truncate">
                             {place.category}
                           </div>
                         </div>
                       </div>
-                      <div className="text-[10px] font-mono text-sky-400/80 flex-shrink-0 flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
+                      <div className="text-[10px] font-mono text-sky-400/90 flex-shrink-0 flex items-center gap-0.5 opacity-80 group-hover:opacity-100">
                         <span>Fly to</span>
                         <Navigation size={9} />
                       </div>
@@ -619,39 +650,46 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         </div>
       </div>
 
-      {/* Bottom Right: Google Earth Navigation Dock (Matching Google Earth reference layout) */}
-      <div className="absolute bottom-20 sm:bottom-12 right-6 z-20 flex flex-col items-center gap-2.5">
+      {/* Bottom Right: Google Earth Navigation Dock (horizontal on ultra-short mobile landscape) */}
+      <div className="absolute bottom-4 right-3 sm:bottom-10 sm:right-5 short:bottom-2.5 short:right-3 z-20 flex flex-col short:flex-row items-center gap-2 short:gap-1.5">
         {/* Pegman (Street View) */}
         <button
+          type="button"
           onClick={() => {
             window.open(
               `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${centerCoords.lat},${centerCoords.lng}`,
               '_blank'
             );
           }}
-          className="w-10 h-10 rounded-full glass-strong border border-white/20 hover:border-amber-400/80 bg-slate-950/70 hover:bg-amber-950/40 flex items-center justify-center text-amber-400 transition-all shadow-xl active:scale-95 group"
+          aria-label="Open Google Street View at current location"
+          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-white/20 hover:border-amber-400/80 bg-slate-950/70 hover:bg-amber-950/40 flex items-center justify-center text-amber-400 transition-all shadow-xl active:scale-95 group cursor-pointer"
           title="Street View Pegman (Explore Ground View)"
         >
           <User size={18} className="group-hover:scale-110 transition-transform" />
         </button>
 
-        {/* 3D / 2D Toggle */}
+        {/* Satellite Hybrid Labels Toggle */}
         <button
-          onClick={() => setIs3DMode(!is3DMode)}
-          className={`w-10 h-10 rounded-full glass-strong border flex items-center justify-center font-bold text-xs transition-all shadow-xl active:scale-95 ${
-            is3DMode
+          type="button"
+          onClick={() => setShowLabels(!showLabels)}
+          aria-label={showLabels ? 'Hide map place labels' : 'Show map place labels'}
+          aria-pressed={showLabels}
+          className={`w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border flex items-center justify-center font-bold text-[10px] transition-all shadow-xl active:scale-95 cursor-pointer ${
+            showLabels
               ? 'border-sky-400/80 bg-sky-500/20 text-sky-300'
               : 'border-white/20 hover:border-white/40 text-slate-300'
           }`}
-          title="Toggle 3D Aerial Perspective"
+          title={showLabels ? 'Hybrid Labels: On (Click for Pure Satellite)' : 'Hybrid Labels: Off (Click to Show Labels)'}
         >
-          {is3DMode ? '3D' : '2D'}
+          <Layers size={16} />
         </button>
 
         {/* Compass Needle (North Facing) */}
         <button
+          type="button"
           onClick={handleRecenter}
-          className="w-10 h-10 rounded-full glass-strong border border-white/20 hover:border-red-400/80 flex items-center justify-center text-slate-200 hover:text-white transition-all shadow-xl active:scale-95 group"
+          aria-label="Recenter on destination"
+          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-white/20 hover:border-red-400/80 flex items-center justify-center text-slate-200 hover:text-white transition-all shadow-xl active:scale-95 group cursor-pointer"
           title="Reset to North & Recenter"
         >
           <div className="relative w-5 h-5 flex items-center justify-center">
@@ -661,18 +699,22 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         </button>
 
         {/* Zoom Controls Dock */}
-        <div className="glass-strong rounded-2xl border border-white/20 flex flex-col p-1 shadow-2xl bg-slate-950/80">
+        <div className="glass-strong rounded-2xl border border-white/20 flex flex-col short:flex-row p-1 shadow-2xl bg-slate-950/80">
           <button
+            type="button"
             onClick={handleZoomIn}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-colors active:scale-95"
+            aria-label="Zoom in satellite map"
+            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-slate-100 hover:text-white hover:bg-white/10 transition-colors active:scale-95 cursor-pointer"
             title="Zoom In (+)"
           >
             <ZoomIn size={16} />
           </button>
-          <div className="h-px bg-white/10 mx-1.5" />
+          <div className="h-px short:h-auto short:w-px bg-white/10 mx-1.5 short:mx-0 short:my-1.5" />
           <button
+            type="button"
             onClick={handleZoomOut}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-colors active:scale-95"
+            aria-label="Zoom out satellite map"
+            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-slate-100 hover:text-white hover:bg-white/10 transition-colors active:scale-95 cursor-pointer"
             title="Zoom Out (-)"
           >
             <ZoomOut size={16} />
@@ -680,8 +722,8 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         </div>
       </div>
 
-      {/* Bottom Telemetry Bar: Matching Google Earth Reference Image Exactly */}
-      <div className="absolute bottom-8 left-6 z-20 pointer-events-none hidden sm:block">
+      {/* Bottom Telemetry Bar */}
+      <div className="absolute bottom-4 left-5 z-20 pointer-events-none hidden md:block short:hidden">
         <div className="text-[11px] font-mono text-slate-300 flex items-center gap-3 glass-strong px-4 py-2 rounded-xl border border-white/15 shadow-2xl backdrop-blur-md">
           {/* Scale indicator */}
           <div className="flex items-center gap-2">
@@ -697,34 +739,29 @@ export default function SatelliteCityView({ leg, onExitToOrbit }: SatelliteCityV
         </div>
       </div>
 
-      {/* Bottom Left Overview Inset Map & Attribution */}
-      <div className="absolute bottom-6 left-6 sm:bottom-20 z-10 flex items-end gap-3 pointer-events-none">
-        <div className="text-[10px] text-slate-400/80 font-sans">
-          <span>Google Earth Satellite View Mode · Sub-meter Imagery</span>
-        </div>
-      </div>
-
       {/* Selected POI Activity Card */}
       {selectedPoi && (
-        <div className="absolute bottom-28 left-6 z-30 max-w-sm glass-strong rounded-2xl p-4 border border-sky-400/50 shadow-2xl animate-fade-in-up">
+        <div className="absolute bottom-4 left-3 right-16 sm:bottom-16 sm:left-5 sm:right-auto sm:max-w-sm z-30 glass-strong rounded-2xl p-3.5 sm:p-4 border border-sky-400/50 shadow-2xl animate-fade-in-up">
           <div className="flex items-start justify-between gap-3 mb-2">
-            <div className="flex items-center gap-2.5">
-              <span className="text-2xl">{selectedPoi.icon}</span>
-              <div>
-                <div className="text-[10px] font-mono text-sky-400 font-bold uppercase tracking-wider">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-2xl flex-shrink-0">{selectedPoi.icon}</span>
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono text-sky-400 font-bold uppercase tracking-wider truncate">
                   {selectedPoi.category}
                 </div>
-                <h4 className="text-sm font-bold text-white">{selectedPoi.title}</h4>
+                <h4 className="text-sm font-bold text-white truncate">{selectedPoi.title}</h4>
               </div>
             </div>
             <button
+              type="button"
               onClick={() => setSelectedPoi(null)}
-              className="text-slate-400 hover:text-white text-xs p-1"
+              aria-label="Close landmark card"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 text-xs transition-colors cursor-pointer flex-shrink-0"
             >
               ✕
             </button>
           </div>
-          <p className="text-xs text-slate-300 mb-3">
+          <p className="text-xs text-slate-200 mb-3">
             Real satellite location in {leg.destination.name}. Zoom level allows viewing individual rooftops, courtyards, and streets.
           </p>
           <div className="flex flex-wrap items-center gap-2 text-xs">

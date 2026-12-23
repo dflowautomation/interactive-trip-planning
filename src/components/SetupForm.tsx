@@ -18,7 +18,8 @@ export default function SetupForm() {
 
   if (!showSetup) return null;
 
-  const canGenerate = destinations.filter(d => d.name.trim() !== '').length >= 2;
+  const validDestinationsCount = destinations.filter(d => d.name.trim() !== '').length;
+  const canGenerate = validDestinationsCount >= 2;
 
   const handleNameChange = (id: string, name: string, currentCountry: string) => {
     const detectedCountry = detectCountryForCity(name);
@@ -34,7 +35,7 @@ export default function SetupForm() {
 
   const handleQuickAdd = (place: { name: string; country: string }) => {
     const coords = getCoordinates(place.name, place.country);
-    // Find first empty destination or add new
+    // Find first empty destination or add new populated row atomically
     const emptyDest = destinations.find(d => !d.name.trim());
     if (emptyDest) {
       updateDestination(emptyDest.id, {
@@ -43,88 +44,107 @@ export default function SetupForm() {
         coordinates: coords,
       });
     } else {
-      addDestination();
-      // setTimeout to allow state update or update by creating custom dest
+      addDestination({
+        name: place.name,
+        country: place.country,
+        coordinates: coords,
+      });
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 pt-10 pb-36">
+    <div className="min-h-dvh flex items-center justify-center px-3 sm:px-6 pt-6 sm:pt-10 pb-28 sm:pb-36 short:pt-4 short:pb-24">
       <div className="w-full max-w-3xl">
         {/* Hero header */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-accent/10 border border-accent/20 text-accent text-xs font-medium mb-4">
-            <Globe size={14} />
+        <div className="text-center mb-6 sm:mb-8 short:mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-medium mb-3 sm:mb-4 backdrop-blur-md">
+            <Globe size={14} aria-hidden="true" />
             TheTripButler · Interactive 3D Journey
           </div>
-          <h1 className="text-3xl md:text-5xl font-bold text-text-primary mb-3 tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)]">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-text-primary mb-2.5 sm:mb-3 tracking-tight drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)] short:text-2xl">
             TheTripButler
           </h1>
-          <p className="text-slate-200 text-sm md:text-base max-w-lg mx-auto drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)] font-medium">
+          <p className="text-slate-100 text-sm sm:text-base max-w-lg mx-auto drop-shadow-[0_1px_10px_rgba(0,0,0,0.9)] font-medium short:text-xs">
             Plan your journey with interactive 3D orbital exploration, street-level satellite views, and curated hotel recommendations.
           </p>
         </div>
 
         {/* Form card */}
-        <div className="glass-strong rounded-3xl p-6 md:p-8 glow-accent">
+        <div className="glass-strong rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 glow-accent shadow-2xl border border-white/10">
           {/* Trip details */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 mb-5 sm:mb-6">
             <div>
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
+              <label htmlFor="trip-name-input" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
                 Trip Name
               </label>
               <input
+                id="trip-name-input"
                 type="text"
                 value={tripName}
                 onChange={(e) => setTripName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-surface border border-border text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/20 transition-colors text-sm"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface border border-border text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition-colors text-sm"
                 placeholder="My Epic Adventure"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
+              <label htmlFor="start-date-input" className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-1.5">
                 Start Date
               </label>
               <input
+                id="start-date-input"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-xl bg-surface border border-border text-text-primary focus:outline-none focus:border-accent/50 focus:ring-1 focus:ring-accent/20 transition-colors text-sm"
+                className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-surface border border-border text-text-primary focus:outline-none focus:border-accent/60 focus:ring-1 focus:ring-accent/30 transition-colors text-sm"
               />
             </div>
           </div>
 
           {/* Destinations */}
           <div className="mb-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3">
-              <h3 className="text-sm font-semibold text-text-primary">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 mb-3">
+              <h2 className="text-sm font-semibold text-text-primary">
                 Destinations
                 {destinations.length > 0 && (
                   <span className="ml-2 text-text-tertiary font-normal">
-                    ({destinations.length} stops · {totalDays} days)
+                    ({destinations.length} {destinations.length === 1 ? 'stop' : 'stops'} · {totalDays} days)
                   </span>
                 )}
-              </h3>
-              <div className="flex items-center gap-2">
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button
+                  type="button"
                   onClick={loadPhilippinesSample}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-medium hover:bg-emerald-500/20 transition-colors"
+                  className="flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-medium hover:bg-emerald-500/25 transition-colors cursor-pointer"
                 >
-                  <Palmtree size={12} />
+                  <Palmtree size={13} aria-hidden="true" />
                   Philippines Tour (3 stops)
                 </button>
                 <button
+                  type="button"
                   onClick={loadSample}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent-warm/10 border border-accent-warm/20 text-accent-warm text-xs font-medium hover:bg-accent-warm/20 transition-colors"
+                  className="flex-1 sm:flex-initial min-h-[40px] flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-accent-warm/15 border border-accent-warm/30 text-accent-warm text-xs font-medium hover:bg-accent-warm/25 transition-colors cursor-pointer"
                 >
-                  <Compass size={12} />
+                  <Compass size={13} aria-hidden="true" />
                   World Tour (10 stops)
                 </button>
               </div>
             </div>
 
+            {/* Empty state guidance */}
+            {destinations.length === 0 && (
+              <div className="p-5 rounded-2xl bg-surface/60 border border-dashed border-border text-center mb-3">
+                <p className="text-sm text-text-secondary font-medium mb-1">
+                  Start building your route
+                </p>
+                <p className="text-xs text-text-tertiary">
+                  Pick a curated sample tour above, click popular destinations below, or add at least 2 stops manually.
+                </p>
+              </div>
+            )}
+
             {/* Destination list */}
-            <div className="space-y-2.5 max-h-[420px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[380px] sm:max-h-[420px] overflow-y-auto pr-1">
               {destinations.map((dest, index) => {
                 const coords = dest.coordinates || getCoordinates(dest.name, dest.country);
                 const hasValidName = dest.name.trim().length > 0;
@@ -133,45 +153,49 @@ export default function SetupForm() {
                   <div
                     key={dest.id}
                     className="group p-3 rounded-2xl bg-surface border border-border-subtle hover:border-border transition-colors animate-fade-in-up"
-                    style={{ animationDelay: `${index * 50}ms` }}
+                    style={{ animationDelay: `${index * 40}ms` }}
                   >
                     <div className="flex items-start gap-2">
                       {/* Order number */}
-                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-surface-hover text-text-tertiary text-xs font-bold mt-2 flex-shrink-0">
+                      <span className="flex items-center justify-center w-6 h-6 rounded-full bg-surface-hover text-text-secondary text-xs font-bold mt-2.5 flex-shrink-0">
                         {index + 1}
                       </span>
 
                       {/* Inputs */}
-                      <div className="flex-1 grid grid-cols-2 md:grid-cols-[1fr_0.7fr_0.4fr_0.6fr_0.6fr] gap-2">
+                      <div className="flex-1 grid grid-cols-2 md:grid-cols-[1fr_0.7fr_0.45fr_0.6fr_0.6fr] gap-2 min-w-0">
                         <input
                           type="text"
+                          aria-label={`Destination ${index + 1} city or park`}
                           value={dest.name}
                           onChange={(e) => handleNameChange(dest.id, e.target.value, dest.country)}
-                          placeholder="City, Island, or Park (e.g. Manila, Cebu, Boracay)"
-                          className="col-span-2 md:col-span-1 px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/40 text-sm"
+                          placeholder="City, Island, or Park (e.g. Manila)"
+                          className="col-span-2 md:col-span-1 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
                         <input
                           type="text"
+                          aria-label={`Destination ${index + 1} country`}
                           value={dest.country}
                           onChange={(e) => handleCountryChange(dest.id, e.target.value, dest.name)}
-                          placeholder="Country (e.g. Philippines)"
-                          className="px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/40 text-sm"
+                          placeholder="Country"
+                          className="min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           <input
                             type="number"
+                            aria-label={`Destination ${index + 1} days`}
                             value={dest.days}
                             onChange={(e) => updateDestination(dest.id, { days: Math.max(1, parseInt(e.target.value) || 1) })}
                             min={1}
                             max={30}
-                            className="w-full px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/40 text-sm"
+                            className="w-full min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm"
                           />
-                          <span className="text-text-tertiary text-[10px] whitespace-nowrap">days</span>
+                          <span className="text-text-tertiary text-[11px] whitespace-nowrap">days</span>
                         </div>
                         <select
+                          aria-label={`Destination ${index + 1} travel mode`}
                           value={dest.travelMode}
                           onChange={(e) => updateDestination(dest.id, { travelMode: e.target.value as 'flight' | 'drive' | 'train' | 'ferry' })}
-                          className="px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/40 text-sm appearance-none cursor-pointer"
+                          className="min-h-[42px] px-2.5 py-2 rounded-lg bg-background border border-border-subtle text-text-primary focus:outline-none focus:border-accent/50 text-sm appearance-none cursor-pointer"
                         >
                           <option value="flight">✈️ Flight</option>
                           <option value="drive">🚗 Drive</option>
@@ -180,47 +204,57 @@ export default function SetupForm() {
                         </select>
                         <input
                           type="text"
+                          aria-label={`Destination ${index + 1} travel duration`}
                           value={dest.flightDuration || ''}
                           onChange={(e) => updateDestination(dest.id, { flightDuration: e.target.value })}
                           placeholder="Duration (e.g. 1h 15m)"
-                          className="px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/40 text-sm"
+                          className="col-span-2 md:col-span-1 min-h-[42px] px-3 py-2 rounded-lg bg-background border border-border-subtle text-text-primary placeholder:text-text-tertiary focus:outline-none focus:border-accent/50 text-sm"
                         />
                       </div>
 
-                      {/* Actions */}
-                      <div className="flex flex-col gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {/* Touch & keyboard accessible reorder/delete actions */}
+                      <div className="flex flex-col gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex-shrink-0">
                         <button
+                          type="button"
                           onClick={() => moveDestination(dest.id, 'up')}
                           disabled={index === 0}
-                          className="p-1 rounded text-text-tertiary hover:text-text-primary disabled:opacity-30 transition-colors"
+                          aria-label={`Move ${dest.name || `destination ${index + 1}`} up`}
+                          title="Move up"
+                          className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 transition-colors cursor-pointer"
                         >
-                          <ChevronUp size={12} />
+                          <ChevronUp size={14} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => removeDestination(dest.id)}
-                          className="p-1 rounded text-text-tertiary hover:text-danger transition-colors"
+                          aria-label={`Remove ${dest.name || `destination ${index + 1}`}`}
+                          title="Remove destination"
+                          className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-danger hover:bg-danger/10 transition-colors cursor-pointer"
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={14} />
                         </button>
                         <button
+                          type="button"
                           onClick={() => moveDestination(dest.id, 'down')}
                           disabled={index === destinations.length - 1}
-                          className="p-1 rounded text-text-tertiary hover:text-text-primary disabled:opacity-30 transition-colors"
+                          aria-label={`Move ${dest.name || `destination ${index + 1}`} down`}
+                          title="Move down"
+                          className="w-8 h-8 md:w-7 md:h-7 flex items-center justify-center rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-hover disabled:opacity-30 transition-colors cursor-pointer"
                         >
-                          <ChevronDown size={12} />
+                          <ChevronDown size={14} />
                         </button>
                       </div>
                     </div>
 
                     {/* Accurate Geotag Verification Badge */}
                     {hasValidName && (
-                      <div className="mt-2 ml-8 flex items-center gap-2 text-[11px] text-emerald-400/90 font-mono">
-                        <MapPin size={11} className="text-emerald-400" />
+                      <div className="mt-2 ml-8 flex items-center gap-2 text-[11px] text-emerald-400/95 font-mono">
+                        <MapPin size={11} className="text-emerald-400 flex-shrink-0" />
                         <span>
                           {Math.abs(coords.lat).toFixed(4)}°{coords.lat >= 0 ? 'N' : 'S'},{' '}
                           {Math.abs(coords.lng).toFixed(4)}°{coords.lng >= 0 ? 'E' : 'W'}
                         </span>
-                        <span className="text-text-tertiary font-sans">
+                        <span className="text-text-tertiary font-sans truncate">
                           • {dest.country || 'Auto-located'}
                         </span>
                       </div>
@@ -232,46 +266,54 @@ export default function SetupForm() {
 
             {/* Add button */}
             <button
-              onClick={addDestination}
-              className="w-full mt-3 p-3 rounded-xl border border-dashed border-border hover:border-accent/40 text-text-tertiary hover:text-accent transition-colors flex items-center justify-center gap-2 text-sm"
+              type="button"
+              onClick={() => addDestination()}
+              className="w-full min-h-[44px] mt-3 p-3 rounded-xl border border-dashed border-border hover:border-accent/50 text-text-secondary hover:text-accent hover:bg-accent/5 transition-colors flex items-center justify-center gap-2 text-sm font-medium cursor-pointer"
             >
-              <Plus size={16} />
+              <Plus size={16} aria-hidden="true" />
               Add Destination
             </button>
           </div>
 
           {/* Quick Suggestions Chips */}
           <div className="mt-4 pt-4 border-t border-border-subtle">
-            <div className="text-[11px] font-semibold text-text-tertiary uppercase tracking-wider mb-2">
-              Popular Destinations (Click to autofill)
+            <div className="text-[11px] font-semibold text-text-tertiary uppercase tracking-wider mb-2.5">
+              Popular Destinations (Tap to add)
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {POPULAR_DESTINATIONS.slice(0, 10).map((place) => (
                 <button
+                  type="button"
                   key={place.name}
                   onClick={() => handleQuickAdd(place)}
-                  className="px-2.5 py-1 rounded-lg bg-surface-hover hover:bg-accent/10 border border-border-subtle hover:border-accent/30 text-xs text-text-secondary hover:text-accent transition-colors"
+                  className="min-h-[36px] px-3 py-1.5 rounded-lg bg-surface-hover hover:bg-accent/15 border border-border-subtle hover:border-accent/40 text-xs text-text-secondary hover:text-accent transition-colors cursor-pointer"
                 >
-                  {place.name}
+                  + {place.name}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* Generate button */}
-          <div className="mt-8 flex items-center justify-end gap-3">
+          {/* Generate button & readiness hint */}
+          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <p className="text-xs text-text-tertiary">
+              {canGenerate
+                ? `Ready to map ${validDestinationsCount} destinations across ${totalDays} days.`
+                : `Add ${2 - validDestinationsCount} more ${2 - validDestinationsCount === 1 ? 'destination' : 'destinations'} to enable 3D Journey.`}
+            </p>
             <button
+              type="button"
               onClick={generateTrip}
               disabled={!canGenerate}
-              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all ${
+              className={`min-h-[48px] flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-sm transition-all ${
                 canGenerate
-                  ? 'bg-gradient-to-r from-accent to-accent-hover text-surface-dark glow-accent hover:shadow-lg hover:shadow-accent/25 active:scale-98 cursor-pointer'
-                  : 'bg-surface-hover text-text-tertiary cursor-not-allowed opacity-50'
+                  ? 'bg-gradient-to-r from-accent to-accent-hover text-background glow-accent hover:shadow-lg hover:shadow-accent/30 active:scale-[0.98] cursor-pointer'
+                  : 'bg-surface-hover text-text-tertiary cursor-not-allowed opacity-60 border border-border-subtle'
               }`}
             >
-              <Sparkles size={16} />
+              <Sparkles size={16} aria-hidden="true" />
               Generate 3D Journey
-              <ArrowRight size={16} />
+              <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>
         </div>

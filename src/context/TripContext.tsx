@@ -1,8 +1,12 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useRef, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useCallback, ReactNode } from 'react';
 import { TripLeg, DestinationInput, PanelState } from '@/types';
 import { generateItinerary, SAMPLE_DESTINATIONS, PHILIPPINES_SAMPLE, generateId } from '@/lib/tripData';
+
+export function makeActivityKey(legId: string, dayNumber: number, activityIndex: number): string {
+  return `${legId}:${dayNumber}:${activityIndex}`;
+}
 
 interface TripContextType {
   // Trip state
@@ -14,6 +18,13 @@ interface TripContextType {
   setDestinations: (dests: DestinationInput[]) => void;
   legs: TripLeg[];
   totalDays: number;
+
+  // Curated / picked schedule state
+  pickedActivityKeys: string[];
+  togglePickedActivity: (key: string) => void;
+  isActivityPicked: (key: string) => boolean;
+  selectAllActivities: () => void;
+  clearPickedActivities: () => void;
 
   // UI state
   currentDay: number;
@@ -30,7 +41,7 @@ interface TripContextType {
   setIsCityView: (val: boolean) => void;
 
   // Actions
-  addDestination: () => void;
+  addDestination: (initial?: Partial<DestinationInput>) => void;
   removeDestination: (id: string) => void;
   updateDestination: (id: string, updates: Partial<DestinationInput>) => void;
   moveDestination: (id: string, direction: 'up' | 'down') => void;
@@ -57,6 +68,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
   });
   const [destinations, setDestinations] = useState<DestinationInput[]>([]);
   const [legs, setLegs] = useState<TripLeg[]>([]);
+  const [pickedActivityKeys, setPickedActivityKeys] = useState<string[]>([]);
   const [currentDay, setCurrentDay] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [activeLegId, setActiveLegId] = useState<string | null>(null);
@@ -66,14 +78,42 @@ export function TripProvider({ children }: { children: ReactNode }) {
 
   const totalDays = destinations.reduce((sum, d) => sum + d.days, 0);
 
-  const addDestination = useCallback(() => {
+  const togglePickedActivity = useCallback((key: string) => {
+    setPickedActivityKeys(prev =>
+      prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    );
+  }, []);
+
+  const isActivityPicked = useCallback((key: string) => {
+    return pickedActivityKeys.includes(key);
+  }, [pickedActivityKeys]);
+
+  const selectAllActivities = useCallback(() => {
+    const allKeys: string[] = [];
+    for (const leg of legs) {
+      for (const day of leg.days) {
+        day.activities.forEach((_, idx) => {
+          allKeys.push(makeActivityKey(leg.id, day.dayNumber, idx));
+        });
+      }
+    }
+    setPickedActivityKeys(allKeys);
+  }, [legs]);
+
+  const clearPickedActivities = useCallback(() => {
+    setPickedActivityKeys([]);
+  }, []);
+
+  const addDestination = useCallback((initial?: Partial<DestinationInput>) => {
     setDestinations(prev => [...prev, {
       id: generateId(),
-      name: '',
-      country: '',
-      days: 3,
-      travelMode: 'flight',
-      flightDuration: '',
+      name: initial?.name ?? '',
+      country: initial?.country ?? '',
+      days: initial?.days ?? 3,
+      travelMode: initial?.travelMode ?? 'flight',
+      flightDuration: initial?.flightDuration ?? '',
+      coordinates: initial?.coordinates,
+      notes: initial?.notes,
     }]);
   }, []);
 
@@ -103,11 +143,17 @@ export function TripProvider({ children }: { children: ReactNode }) {
     if (validDests.length === 0) return;
     const generated = generateItinerary(validDests, startDate, tripName);
     setLegs(generated);
+    setPickedActivityKeys([]);
     setCurrentDay(1);
     setActiveLegId(generated[0]?.id || null);
+    // Keep itinerary collapsed on small screens so the 3D globe takes center stage first
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setPanelState('collapsed');
+    } else {
+      setPanelState('expanded');
+    }
     // Defer the view switch to the next tick so the Canvas doesn't
     // mount while React is still in the middle of a render pass.
-    // This avoids the "synchronous unmount" race condition.
     requestAnimationFrame(() => {
       setShowSetup(false);
     });
@@ -133,6 +179,7 @@ export function TripProvider({ children }: { children: ReactNode }) {
     // Defer data cleanup so the Canvas unmounts cleanly first
     requestAnimationFrame(() => {
       setLegs([]);
+      setPickedActivityKeys([]);
       setCurrentDay(1);
       setActiveLegId(null);
     });
@@ -144,6 +191,8 @@ export function TripProvider({ children }: { children: ReactNode }) {
       startDate, setStartDate,
       destinations, setDestinations,
       legs, totalDays,
+      pickedActivityKeys, togglePickedActivity, isActivityPicked,
+      selectAllActivities, clearPickedActivities,
       currentDay, setCurrentDay,
       isPlaying, setIsPlaying,
       activeLegId, setActiveLegId,

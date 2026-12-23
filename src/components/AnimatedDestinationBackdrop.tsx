@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   MapPin, Play, Pause, ChevronLeft, ChevronRight,
-  Sparkles, Compass, Plus, ExternalLink, Sun
+  Sparkles, Compass, Plus, Sun
 } from 'lucide-react';
 import { useTripContext } from '@/context/TripContext';
 import { getCoordinates } from '@/lib/geocoding';
@@ -156,34 +156,28 @@ export default function AnimatedDestinationBackdrop() {
     setProgress(0);
   };
 
-  // Quick add current destination into trip itinerary
+  // Quick add current destination into trip itinerary (atomic, no stale closure)
   const handleQuickAdd = () => {
-    const coords = getCoordinates(activeDest.name.split(',')[0], activeDest.country);
+    const cityName = activeDest.name.split(',')[0].trim();
+    const coords = getCoordinates(cityName, activeDest.country);
     const emptyDest = destinations.find((d) => !d.name.trim());
     if (emptyDest) {
       updateDestination(emptyDest.id, {
-        name: activeDest.name.split(',')[0],
+        name: cityName,
         country: activeDest.country,
         coordinates: coords,
       });
     } else {
-      addDestination();
-      // small deferral to set last
-      setTimeout(() => {
-        const last = destinations[destinations.length - 1];
-        if (last) {
-          updateDestination(last.id, {
-            name: activeDest.name.split(',')[0],
-            country: activeDest.country,
-            coordinates: coords,
-          });
-        }
-      }, 50);
+      addDestination({
+        name: cityName,
+        country: activeDest.country,
+        coordinates: coords,
+      });
     }
   };
 
   return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none select-none z-0">
+    <div className="fixed inset-0 overflow-hidden pointer-events-none select-none z-0">
       {/* Background Image Slideshow with Ken Burns Smooth Zoom */}
       {BACKDROP_DESTINATIONS.map((dest, idx) => {
         const isActive = idx === currentIndex;
@@ -243,8 +237,8 @@ export default function AnimatedDestinationBackdrop() {
         <div className="absolute top-[70%] right-[35%] w-2.5 h-2.5 rounded-full bg-teal-300/30 blur-[2px] animate-float-particle" style={{ animationDelay: '1.2s' }} />
       </div>
 
-      {/* Top Right: Live Destination Spotlight Badge with Smooth Animation */}
-      <div className="absolute top-6 right-6 z-10 pointer-events-auto hidden md:block">
+      {/* Top Right: Live Destination Spotlight Badge (xl+ only so it never overlaps centered form on tablets) */}
+      <div className="absolute top-6 right-6 z-10 pointer-events-auto hidden xl:block short:hidden">
         <div
           key={activeDest.id}
           className="glass-strong rounded-2xl p-3.5 border border-white/10 max-w-xs shadow-2xl backdrop-blur-xl transition-all duration-300 animate-smooth-in hover:border-white/20"
@@ -290,9 +284,9 @@ export default function AnimatedDestinationBackdrop() {
       </div>
 
       {/* Bottom Floating Interactive Destination Rail & Controls */}
-      <div className="absolute bottom-5 left-0 right-0 z-10 flex flex-col items-center gap-2 pointer-events-auto px-4">
+      <div className="fixed bottom-3 sm:bottom-5 short:bottom-2 left-0 right-0 z-20 flex flex-col items-center gap-1.5 sm:gap-2 pointer-events-auto px-3 sm:px-4 pb-safe">
         {/* Progress Bar for Current Destination */}
-        <div className="w-48 h-0.5 bg-white/10 rounded-full overflow-hidden mb-1">
+        <div className="w-40 sm:w-48 h-0.5 bg-white/10 rounded-full overflow-hidden mb-0.5 short:hidden">
           <div
             className="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-100 ease-linear rounded-full"
             style={{ width: `${progress}%` }}
@@ -304,30 +298,38 @@ export default function AnimatedDestinationBackdrop() {
           {/* Controls: Prev, Pause/Play, Next */}
           <div className="flex items-center gap-1 pr-1 border-r border-white/10 flex-shrink-0">
             <button
+              type="button"
               onClick={handlePrev}
-              className="w-7 h-7 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Previous destination backdrop"
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               title="Previous Destination"
             >
               <ChevronLeft size={15} />
             </button>
             <button
+              type="button"
               onClick={() => setIsPlaying(!isPlaying)}
-              className="w-7 h-7 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label={isPlaying ? 'Pause backdrop slideshow' : 'Resume backdrop slideshow'}
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               title={isPlaying ? 'Pause Slideshow' : 'Resume Slideshow'}
             >
               {isPlaying ? <Pause size={13} /> : <Play size={13} className="ml-0.5" />}
             </button>
             <button
+              type="button"
               onClick={handleNext}
-              className="w-7 h-7 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Next destination backdrop"
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center text-slate-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               title="Next Destination"
             >
               <ChevronRight size={15} />
             </button>
             <div className="w-px h-3.5 bg-white/15 my-auto" />
             <button
+              type="button"
               onClick={() => setBrightnessMode((m) => (m === 'vibrant' ? 'balanced' : 'vibrant'))}
-              className="w-7 h-7 rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
+              aria-label="Toggle backdrop brightness mode"
+              className="w-9 h-9 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center hover:bg-white/10 transition-colors cursor-pointer"
               title={brightnessMode === 'vibrant' ? 'Brightness: Extra Vibrant (Click for Balanced)' : 'Brightness: Balanced (Click for Vibrant)'}
             >
               <Sun
@@ -342,17 +344,18 @@ export default function AnimatedDestinationBackdrop() {
           </div>
 
           {/* Destination Chips */}
-          <div className="flex items-center gap-1.5 overflow-x-auto py-0.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none py-0.5">
             {BACKDROP_DESTINATIONS.map((dest, idx) => {
               const isSelected = idx === currentIndex;
               return (
                 <button
+                  type="button"
                   key={dest.id}
                   onClick={() => handleSelectIndex(idx)}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs transition-all whitespace-nowrap cursor-pointer flex-shrink-0 border ${
+                  className={`flex items-center gap-2 px-3 py-2 sm:py-1.5 rounded-xl text-xs transition-all whitespace-nowrap cursor-pointer flex-shrink-0 border ${
                     isSelected
                       ? 'bg-white/15 border-emerald-400/70 text-white shadow-lg shadow-emerald-500/10'
-                      : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                      : 'border-transparent text-slate-300 hover:text-white hover:bg-white/5'
                   }`}
                 >
                   <span

@@ -7,11 +7,10 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import { useTripContext } from '@/context/TripContext';
 import { latLngToVector3, generateArcPoints } from '@/lib/tripData';
-import { TripLeg } from '@/types';
 import {
   Layers, Compass, ZoomIn, ZoomOut, RotateCcw,
   MapPin, Globe as GlobeIcon, Check, Navigation,
-  Building2, Eye
+  Building2
 } from 'lucide-react';
 
 const GLOBE_RADIUS = 2;
@@ -23,16 +22,15 @@ function EarthSurface({
   showAtmosphere: boolean;
 }) {
   const meshRef = useRef<THREE.Mesh>(null);
-  const earthMap = useTexture('/textures/earth-blue-marble.jpg');
-
-  useEffect(() => {
-    if (earthMap) {
-      earthMap.colorSpace = THREE.SRGBColorSpace;
-      earthMap.wrapS = THREE.RepeatWrapping;
-      earthMap.wrapT = THREE.ClampToEdgeWrapping;
-      earthMap.needsUpdate = true;
+  const earthMap = useTexture('/textures/earth-blue-marble.jpg', (tex) => {
+    const texture = Array.isArray(tex) ? tex[0] : tex;
+    if (texture) {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.ClampToEdgeWrapping;
+      texture.needsUpdate = true;
     }
-  }, [earthMap]);
+  });
 
   // Atmospheric Fresnel limb glow (only glows at grazing angle edge)
   const atmosphereMaterial = useMemo(() => {
@@ -169,6 +167,7 @@ function CountryLabels({ visible }: { visible: boolean }) {
           <group key={c.name} position={pos}>
             <Html
               center
+              zIndexRange={[5, 0]}
               style={{
                 pointerEvents: 'none',
                 userSelect: 'none',
@@ -269,6 +268,7 @@ function DestinationMarker({
         <Html
           position={[0, 0.06, 0]}
           center
+          zIndexRange={[10, 0]}
           style={{
             pointerEvents: 'auto',
             cursor: 'pointer',
@@ -368,13 +368,13 @@ function CameraFlightController({
   targetLat,
   targetLng,
   targetAltitude,
-  triggerFlight,
+  flightKey,
   onFlightComplete,
 }: {
   targetLat: number;
   targetLng: number;
   targetAltitude: number;
-  triggerFlight: number;
+  flightKey: string;
   onFlightComplete?: () => void;
 }) {
   const { camera } = useThree();
@@ -389,7 +389,7 @@ function CameraFlightController({
   const angularDistRef = useRef(0);
 
   useEffect(() => {
-    if (triggerFlight === 0) return;
+    if (!flightKey) return;
     const dest = latLngToVector3(targetLat, targetLng, GLOBE_RADIUS + targetAltitude);
     destPosRef.current.set(dest[0], dest[1], dest[2]);
     startPosRef.current.copy(camera.position);
@@ -403,7 +403,7 @@ function CameraFlightController({
 
     flightProgressRef.current = 0;
     flyingRef.current = true;
-  }, [triggerFlight, targetLat, targetLng, targetAltitude, camera]);
+  }, [flightKey, targetLat, targetLng, targetAltitude, camera]);
 
   useFrame((_, delta) => {
     if (!flyingRef.current) return;
@@ -457,14 +457,19 @@ function CameraAltitudeTracker({
   return null;
 }
 
-// Deep starry cosmic space background
+// Deep starry cosmic space background (deterministic seeded PRNG for pure render)
 function CosmicStarfield() {
   const points = useMemo(() => {
     const positions = new Float32Array(2500 * 3);
+    let seed = 42197;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
     for (let i = 0; i < 2500; i++) {
-      const r = 30 + Math.random() * 40;
-      const theta = Math.random() * Math.PI * 2;
-      const phi = Math.acos(2 * Math.random() - 1);
+      const r = 30 + nextRand() * 40;
+      const theta = nextRand() * Math.PI * 2;
+      const phi = Math.acos(2 * nextRand() - 1);
       positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       positions[i * 3 + 1] = r * Math.cos(phi);
       positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
@@ -509,20 +514,12 @@ export default function Globe3D() {
 
   // Zoom & View state
   const [altitudeKm, setAltitudeKm] = useState(3200);
-  const [flightTargetAltitude, setFlightTargetAltitude] = useState(2.6); // default orbit
   const [flightTrigger, setFlightTrigger] = useState(0);
 
   const activeLeg = legs.find((l) => l.id === activeLegId);
   const focusLat = activeLeg?.destination.coordinates.lat ?? 20;
   const focusLng = activeLeg?.destination.coordinates.lng ?? 0;
-
-  // Fly to target when active leg changes (at orbit altitude)
-  useEffect(() => {
-    if (activeLeg) {
-      setFlightTargetAltitude(2.6);
-      setFlightTrigger((prev) => prev + 1);
-    }
-  }, [activeLegId]);
+  const flightKey = activeLeg ? `${activeLeg.id}:${flightTrigger}` : '';
 
   const handleMarkerClick = useCallback((legId: string, startDay: number) => {
     setActiveLegId(legId);
@@ -530,7 +527,7 @@ export default function Globe3D() {
   }, [setActiveLegId, setCurrentDay]);
 
   // Handle altitude update from camera frame: when zooming close, transition into City View
-  const handleAltitudeChange = useCallback((altKm: number, cityActive: boolean) => {
+  const handleAltitudeChange = useCallback((altKm: number) => {
     setAltitudeKm(altKm);
     if (altKm < 500 && !isCityView) {
       setIsCityView(true);
@@ -565,7 +562,6 @@ export default function Globe3D() {
   };
 
   const handleRecenter = () => {
-    setFlightTargetAltitude(2.6);
     setFlightTrigger((prev) => prev + 1);
   };
 
@@ -641,8 +637,8 @@ export default function Globe3D() {
         <CameraFlightController
           targetLat={focusLat}
           targetLng={focusLng}
-          targetAltitude={flightTargetAltitude}
-          triggerFlight={flightTrigger}
+          targetAltitude={2.6}
+          flightKey={flightKey}
         />
 
         {/* Camera real-time altitude & zoom detector */}
@@ -664,40 +660,41 @@ export default function Globe3D() {
       </Canvas>
 
       {/* Top Left: Google Earth Brand & Day Counter */}
-      <div className="absolute top-6 left-6 z-10 flex items-center gap-3">
-        <div className="glass-strong rounded-2xl px-5 py-3 border border-white/10 shadow-2xl flex items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-sky-500/20">
-            <GlobeIcon size={22} />
+      <div className="absolute top-3 left-3 sm:top-5 sm:left-5 z-10 flex items-center gap-2.5 max-w-[calc(100%-8.5rem)] sm:max-w-none">
+        <div className="glass-strong rounded-2xl px-3 py-2 sm:px-4 sm:py-2.5 short:px-3 short:py-1.5 border border-white/10 shadow-2xl flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+          <div className="w-8 h-8 sm:w-10 sm:h-10 short:w-8 short:h-8 rounded-xl bg-gradient-to-tr from-sky-600 to-emerald-400 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 flex-shrink-0">
+            <GlobeIcon size={18} className="sm:w-[22px] sm:h-[22px]" aria-hidden="true" />
           </div>
-          <div>
-            <div className="text-[10px] uppercase font-bold tracking-wider text-sky-400">
+          <div className="min-w-0">
+            <div className="text-[9px] sm:text-[10px] uppercase font-bold tracking-wider text-sky-400 truncate short:hidden">
               TheTripButler 3D Earth
             </div>
-            <div className="text-xl font-bold text-white flex items-baseline gap-1.5">
+            <div className="text-base sm:text-xl short:text-sm font-bold text-white flex items-baseline gap-1.5 whitespace-nowrap">
               <span>Day {currentDay}</span>
-              <span className="text-xs font-normal text-slate-400">/ {totalDays}</span>
+              <span className="text-xs font-normal text-slate-300">/ {totalDays}</span>
             </div>
           </div>
         </div>
 
         {activeLeg && (
-          <div className="glass rounded-xl px-4 py-2.5 border border-white/10 text-xs hidden md:flex items-center gap-2 text-slate-200">
-            <MapPin size={14} className="text-emerald-400" />
+          <div className="glass rounded-xl px-3.5 py-2 border border-white/10 text-xs hidden lg:flex short:hidden items-center gap-2 text-slate-200">
+            <MapPin size={14} className="text-emerald-400 flex-shrink-0" aria-hidden="true" />
             <span className="font-semibold text-white">{activeLeg.destination.name}</span>
-            <span className="text-slate-400">({activeLeg.destination.country})</span>
+            <span className="text-slate-300">({activeLeg.destination.country})</span>
           </div>
         )}
       </div>
 
       {/* Top Center: City View Active Indicator & Quick Switch */}
       {isCityView && activeLeg && (
-        <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 animate-fade-in">
+        <div className="absolute top-3 sm:top-5 left-1/2 -translate-x-1/2 z-10 animate-fade-in hidden sm:block">
           <div className="glass-strong rounded-full px-4 py-2 border border-sky-400/50 shadow-2xl flex items-center gap-3 text-xs">
             <div className="flex items-center gap-1.5 text-sky-400 font-semibold">
-              <Building2 size={15} />
+              <Building2 size={15} aria-hidden="true" />
               <span>City Level: {activeLeg.destination.name}</span>
             </div>
             <button
+              type="button"
               onClick={handleToggleCityView}
               className="ml-1 px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-white text-[10px] font-medium transition-colors cursor-pointer"
             >
@@ -707,29 +704,34 @@ export default function Globe3D() {
         </div>
       )}
 
-      {/* Top Right: Google Earth Layers Menu */}
-      <div className="absolute top-6 right-20 z-10">
+      {/* Top Right: Google Earth Layers Menu (positioned cleanly left of Panel Toggle) */}
+      <div className="absolute top-3 right-[68px] sm:top-5 sm:right-[76px] z-10">
         <div className="relative">
           <button
+            type="button"
             onClick={() => setLayersMenuOpen(!layersMenuOpen)}
-            className={`glass-strong rounded-xl px-3.5 py-2.5 border flex items-center gap-2 text-xs font-medium transition-all ${
-              layersMenuOpen ? 'border-sky-400 bg-sky-500/20 text-white' : 'border-white/10 hover:border-white/25 text-slate-200'
+            aria-label="Toggle map layers menu"
+            aria-expanded={layersMenuOpen}
+            className={`min-w-[44px] min-h-[44px] short:min-w-[38px] short:min-h-[38px] glass-strong rounded-xl px-3 sm:px-3.5 py-2 border flex items-center justify-center gap-2 text-xs font-medium transition-all cursor-pointer shadow-xl ${
+              layersMenuOpen ? 'border-sky-400 bg-sky-500/20 text-white' : 'border-white/15 hover:border-white/30 text-slate-100'
             }`}
+            title="Map Layers"
           >
-            <Layers size={15} className="text-sky-400" />
-            <span>Map Layers</span>
+            <Layers size={16} className="text-sky-400" aria-hidden="true" />
+            <span className="hidden sm:inline short:hidden">Layers</span>
           </button>
 
           {/* Layer toggles popup */}
           {layersMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 glass-strong rounded-2xl p-3 border border-white/15 shadow-2xl space-y-1 text-xs">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 py-1">
+            <div className="absolute right-0 mt-2 w-56 glass-strong rounded-2xl p-3 border border-white/15 shadow-2xl space-y-1 text-xs animate-smooth-in">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-300 px-2 py-1">
                 Display Layers
               </div>
 
               <button
+                type="button"
                 onClick={() => setShowBorders(!showBorders)}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-200 transition-colors"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-sky-400" />
@@ -739,8 +741,9 @@ export default function Globe3D() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowLabels(!showLabels)}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-200 transition-colors"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -750,8 +753,9 @@ export default function Globe3D() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowAtmosphere(!showAtmosphere)}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-200 transition-colors"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-blue-400" />
@@ -761,8 +765,9 @@ export default function Globe3D() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowFlightPaths(!showFlightPaths)}
-                className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-200 transition-colors"
+                className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2">
                   <span className="w-2 h-2 rounded-full bg-amber-400" />
@@ -773,11 +778,12 @@ export default function Globe3D() {
 
               <div className="pt-2 border-t border-white/10">
                 <button
+                  type="button"
                   onClick={() => setAutoRotate(!autoRotate)}
-                  className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-200 transition-colors"
+                  className="w-full min-h-[38px] flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-white/10 text-slate-100 transition-colors cursor-pointer"
                 >
                   <span className="flex items-center gap-2">
-                    <RotateCcw size={13} className={autoRotate ? 'text-emerald-400 animate-spin' : 'text-slate-400'} />
+                    <RotateCcw size={13} className={autoRotate ? 'text-emerald-400 animate-spin' : 'text-slate-300'} />
                     Auto-Rotate Globe
                   </span>
                   {autoRotate && <Check size={14} className="text-emerald-400" />}
@@ -788,16 +794,18 @@ export default function Globe3D() {
         </div>
       </div>
 
-      {/* Bottom Right: Google Earth Navigation Control Dock */}
-      <div className="absolute bottom-28 right-6 z-10 flex flex-col items-center gap-2">
+      {/* Bottom Right: Google Earth Navigation Control Dock (horizontal on ultra-short mobile landscape) */}
+      <div className="absolute bottom-4 right-3 sm:bottom-6 sm:right-5 short:bottom-2.5 short:right-3 z-10 flex flex-col short:flex-row items-center gap-2 short:gap-1.5">
         {/* Toggle City View vs Orbit View */}
         {activeLeg && (
           <button
+            type="button"
             onClick={handleToggleCityView}
-            className={`w-10 h-10 rounded-full glass-strong border flex items-center justify-center transition-all shadow-xl active:scale-95 ${
+            aria-label={isCityView ? 'Return to 3D orbit view' : 'Zoom into satellite city view'}
+            className={`w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border flex items-center justify-center transition-all shadow-xl active:scale-95 cursor-pointer ${
               isCityView
                 ? 'border-sky-400 bg-sky-500/30 text-sky-200'
-                : 'border-white/15 hover:border-sky-400/60 text-slate-200 hover:text-white'
+                : 'border-white/15 hover:border-sky-400/60 text-slate-100 hover:text-white'
             }`}
             title={isCityView ? 'Return to Orbit View' : 'Zoom into City View'}
           >
@@ -807,8 +815,10 @@ export default function Globe3D() {
 
         {/* Reset North Compass */}
         <button
+          type="button"
           onClick={handleResetNorth}
-          className="w-10 h-10 rounded-full glass-strong border border-white/15 hover:border-sky-400/60 flex items-center justify-center text-slate-200 hover:text-white transition-all shadow-xl active:scale-95"
+          aria-label="Reset heading to North"
+          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-white/15 hover:border-sky-400/60 flex items-center justify-center text-slate-100 hover:text-white transition-all shadow-xl active:scale-95 cursor-pointer"
           title="Reset heading to North"
         >
           <Compass size={19} className="text-sky-400" />
@@ -816,26 +826,32 @@ export default function Globe3D() {
 
         {/* Recenter on Active Leg */}
         <button
+          type="button"
           onClick={handleRecenter}
-          className="w-10 h-10 rounded-full glass-strong border border-white/15 hover:border-emerald-400/60 flex items-center justify-center text-slate-200 hover:text-white transition-all shadow-xl active:scale-95"
+          aria-label="Fly to active destination"
+          className="w-11 h-11 short:w-9 short:h-9 rounded-full glass-strong border border-white/15 hover:border-emerald-400/60 flex items-center justify-center text-slate-100 hover:text-white transition-all shadow-xl active:scale-95 cursor-pointer"
           title="Fly to active destination"
         >
           <Navigation size={17} className="text-emerald-400" />
         </button>
 
         {/* Zoom Controls Pill */}
-        <div className="glass-strong rounded-2xl border border-white/15 flex flex-col p-1 shadow-2xl">
+        <div className="glass-strong rounded-2xl border border-white/15 flex flex-col short:flex-row p-1 shadow-2xl">
           <button
+            type="button"
             onClick={handleZoomIn}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-colors active:scale-95"
+            aria-label="Zoom in"
+            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-slate-100 hover:text-white hover:bg-white/10 transition-colors active:scale-95 cursor-pointer"
             title="Zoom In"
           >
             <ZoomIn size={17} />
           </button>
-          <div className="h-px bg-white/10 mx-1.5" />
+          <div className="h-px short:h-auto short:w-px bg-white/10 mx-1.5 short:mx-0 short:my-1.5" />
           <button
+            type="button"
             onClick={handleZoomOut}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 transition-colors active:scale-95"
+            aria-label="Zoom out"
+            className="w-9 h-9 short:w-8 short:h-8 rounded-xl flex items-center justify-center text-slate-100 hover:text-white hover:bg-white/10 transition-colors active:scale-95 cursor-pointer"
             title="Zoom Out"
           >
             <ZoomOut size={17} />
@@ -844,8 +860,8 @@ export default function Globe3D() {
       </div>
 
       {/* Bottom Left: Google Earth Coordinate & Altitude Readout */}
-      <div className="absolute bottom-24 left-6 z-10 pointer-events-none hidden sm:block">
-        <div className="text-[11px] font-mono text-slate-400/90 flex items-center gap-3 glass px-3 py-1.5 rounded-lg border border-white/5">
+      <div className="absolute bottom-4 left-4 sm:bottom-6 sm:left-5 z-10 pointer-events-none hidden md:block short:hidden">
+        <div className="text-[11px] font-mono text-slate-300 flex items-center gap-3 glass px-3 py-1.5 rounded-lg border border-white/10">
           <span className="text-white font-medium">
             {isCityView ? `🏙️ City Mode (${activeLeg?.destination.name || 'Local'})` : '🌍 Orbit Mode'}
           </span>

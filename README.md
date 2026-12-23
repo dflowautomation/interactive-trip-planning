@@ -1,36 +1,92 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Interactive Trip Planning
+
+An interactive 3D trip planner built with **Next.js 16**, **React 19**, **Three.js (React Three Fiber)**, **Leaflet**, and **Tailwind CSS v4**. Plan multi-stop journeys on a 3D globe, zoom into satellite city views, scrub day-by-day timelines, curate your favorite activities, and export or email your schedule.
+
+## Features
+
+- **3D Interactive Globe & Route Visualization**: Explore multi-destination routes with animated arcs, interactive city markers, and smooth camera transitions (`Globe3D`).
+- **Satellite City View**: Drill into individual stops with Leaflet satellite imagery, a toggleable Hybrid Labels layer, POI search, and place detail cards (`SatelliteCityView`).
+- **Multi-Stop Trip Setup**: Configure trip name, start date, and ordered destinations with quick-add presets, reordering, and keyboard/touch-accessible controls (`SetupForm`).
+- **Interactive Timeline Scrubber**: Scrub across days and legs with segment tooltips, `Day X / Y` tracking, and automatic itinerary scrolling (`TimelineScrubber`).
+- **Curated Schedule Picking**: Toggle individual activities in `ItineraryPanel` to build a curated subset of picks, complete with a live picked counter and quick clear action.
+- **Download & Email Curated Schedules**: Open the **Export / Email** modal from the itinerary panel or floating HUD to export either **Picked** activities or the **Full** itinerary:
+  - **Calendar (`.ics`)** — RFC 5545 iCalendar events ready for Google Calendar, Apple Calendar, or Outlook.
+  - **Markdown (`.md`)** — Clean formatted itinerary file.
+  - **Print / Save as PDF** — Styled print layout.
+  - **Copy to Clipboard** — One-click formatted text summary.
+  - **Send to Email** — Direct email delivery via `POST /api/send-itinerary` (powered by Resend when configured) with a graceful `mailto:` + copy fallback when no server email key is set.
+- **Responsive Mobile & Tablet Layouts (Portrait & Landscape)**:
+  - **Desktop & Tablet**: Balanced split layout with collapsible itinerary sidebar.
+  - **Mobile Portrait**: Full-bleed globe by default with a slide-up bottom sheet for the itinerary and touch-friendly controls.
+  - **Mobile Landscape (`max-height: 500px`)**: Compact horizontal HUD dock, compact timeline scrubber, and a right-side overlay drawer with full-bleed globe when collapsed.
+
+## Tech Stack
+
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- **Styling & Motion**: Tailwind CSS v4, Framer Motion, Lucide React
+- **3D & Mapping**: Three.js, `@react-three/fiber`, `@react-three/drei`, Leaflet
 
 ## Getting Started
 
-First, run the development server:
+1. **Install dependencies:**
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+   ```bash
+   npm install
+   ```
+
+2. **Run the development server:**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+3. **Available scripts:**
+
+   ```bash
+   npm run dev    # Start local dev server
+   npm run build  # Build for production
+   npm run start  # Start production server
+   npm run lint   # Run ESLint
+   ```
+
+## Optional: Direct Email Delivery Setup
+
+The **Send to Email** tab in the Export modal works out of the box using a `mailto:` client fallback and one-click clipboard copy. To enable direct server-side email delivery via [Resend](https://resend.com), add the following to `.env.local`:
+
+```env
+RESEND_API_KEY=re_your_api_key_here
+# Optional: custom verified sender address (defaults to "Trip Planner <onboarding@resend.dev>")
+RESEND_FROM_EMAIL="Trip Planner <trips@yourdomain.com>"
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Restart the dev server after updating `.env.local`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Project Structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```text
+src/
+├── app/
+│   ├── api/send-itinerary/route.ts   # Email delivery API (Resend + mailto fallback)
+│   ├── globals.css                   # Theme tokens, short-viewport & safe-area utilities
+│   ├── layout.tsx                    # Root layout & viewport configuration
+│   └── page.tsx                      # Main responsive workspace & panel orchestration
+├── components/
+│   ├── AnimatedDestinationBackdrop.tsx
+│   ├── ExportScheduleModal.tsx       # Download (.ics/.md/PDF/copy) & Email modal
+│   ├── Globe3D.tsx                   # 3D interactive globe & HUD controls
+│   ├── ItineraryPanel.tsx            # Day-by-day itinerary & activity pick toggles
+│   ├── SatelliteCityView.tsx         # Leaflet satellite/hybrid map & POI search
+│   ├── SetupForm.tsx                 # Multi-stop trip setup & quick-add presets
+│   └── TimelineScrubber.tsx          # Interactive day/leg timeline bar
+├── context/
+│   └── TripContext.tsx               # Trip state, navigation, and curated activity picks
+├── lib/
+│   ├── countryData.json
+│   ├── geocoding.ts
+│   ├── itineraryExport.ts            # ICS, Markdown, Print HTML, and Email generators
+│   └── tripData.ts
+└── types/
+    └── index.ts
+```
